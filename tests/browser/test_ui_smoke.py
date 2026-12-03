@@ -110,7 +110,7 @@ def main():
             context,page=with_user(browser,["MANAGER"])
             page.goto(ORIGIN+"/manager")
             expect(page.get_by_text("Manager Dashboard")).to_be_visible()
-            expect(page.get_by_text("150.000")).to_be_visible()
+            expect(page.get_by_text("150.000").first).to_be_visible()
             page.get_by_role("button",name="Hỏi Copilot").click()
             expect(page.get_by_text("Có 1 đơn đã thanh toán.")).to_be_visible()
             context.close()
