@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Nav from "../components/Nav";
-import { POKE_MENU, BASE_BOWL_PRICE, formatPrice } from "../constants/menu";
-import { createOrder } from "../services/orderApi";
+import { formatPrice } from "../constants/menu";
+import { createOrder, getMenu } from "../services/orderApi";
+import { EMPTY_MENU, toDisplayMenu } from "../services/menuAdapter";
 import type { CreateOrderRequest } from "../types/order";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -31,6 +32,20 @@ const TOTAL_STEPS = STEP_TITLES.length; // 0-6; step 7 = success screen
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function OrderPage() {
+  const [menu,setMenu] = useState(EMPTY_MENU);
+  const [menuLoading,setMenuLoading] = useState(true);
+  const [menuError,setMenuError] = useState("");
+  const [retry,setRetry] = useState(0);
+  useEffect(()=>{
+    let active=true;
+    setMenuLoading(true);
+    getMenu().then(data=>toDisplayMenu(data)).then(data=>{
+      if(active){setMenu(data);setMenuError("");}
+    }).catch(e=>{
+      if(active)setMenuError(e instanceof Error?e.message:"Không tải được menu");
+    }).finally(()=>{if(active)setMenuLoading(false);});
+    return ()=>{active=false;};
+  },[retry]);
 	const [step, setStep] = useState(0);
 	const [form, setForm] = useState<FormState>({
 		tableNumber: "",
@@ -52,15 +67,15 @@ export default function OrderPage() {
 	// ── Derived ─────────────────────────────────────────────────────────────────
 
 	const calcTotal = () => {
-		let total = BASE_BOWL_PRICE;
-		total += POKE_MENU.bases.find((b) => b.id === form.base)?.price ?? 0;
-		total += POKE_MENU.proteins.find((p) => p.id === form.protein)?.price ?? 0;
+		let total = menu.baseBowlPriceVnd;
+		total += menu.bases.find((b) => b.id === form.base)?.price ?? 0;
+		total += menu.proteins.find((p) => p.id === form.protein)?.price ?? 0;
 		total += form.toppings.reduce(
-			(s, t) => s + (POKE_MENU.toppings.find((tp) => tp.id === t)?.price ?? 0),
+			(s, t) => s + (menu.toppings.find((tp) => tp.id === t)?.price ?? 0),
 			0,
 		);
-		total += POKE_MENU.sauces.find((s) => s.id === form.sauce)?.price ?? 0;
-		total += POKE_MENU.drinks.find((d) => d.id === form.drink)?.price ?? 0;
+		total += menu.sauces.find((s) => s.id === form.sauce)?.price ?? 0;
+		total += menu.drinks.find((d) => d.id === form.drink)?.price ?? 0;
 		return total;
 	};
 
@@ -190,7 +205,7 @@ export default function OrderPage() {
 						<h2>Chọn Base</h2>
 						<p className='subtitle'>Nền của poke bowl</p>
 						<div className='option-grid'>
-							{POKE_MENU.bases.map((b) => (
+							{menu.bases.map((b) => (
 								<div
 									key={b.id}
 									className={`option-card ${form.base === b.id ? "selected" : ""}`}
@@ -212,7 +227,7 @@ export default function OrderPage() {
 						<h2>Chọn Protein</h2>
 						<p className='subtitle'>Nguồn đạm chính</p>
 						<div className='option-grid'>
-							{POKE_MENU.proteins.map((p) => (
+							{menu.proteins.map((p) => (
 								<div
 									key={p.id}
 									className={`option-card ${form.protein === p.id ? "selected" : ""}`}
@@ -232,7 +247,7 @@ export default function OrderPage() {
 						<h2>Chọn Topping</h2>
 						<p className='subtitle'>Có thể chọn nhiều loại (không bắt buộc)</p>
 						<div className='option-grid'>
-							{POKE_MENU.toppings.map((t) => (
+							{menu.toppings.map((t) => (
 								<div
 									key={t.id}
 									className={`option-card ${form.toppings.includes(t.id) ? "selected" : ""}`}
@@ -257,7 +272,7 @@ export default function OrderPage() {
 						<h2>Chọn Sauce</h2>
 						<p className='subtitle'>Gia vị đi kèm</p>
 						<div className='option-grid'>
-							{POKE_MENU.sauces.map((s) => (
+							{menu.sauces.map((s) => (
 								<div
 									key={s.id}
 									className={`option-card ${form.sauce === s.id ? "selected" : ""}`}
@@ -276,7 +291,7 @@ export default function OrderPage() {
 					<>
 						<h2>Chọn Nước uống</h2>
 						<div className='option-grid'>
-							{POKE_MENU.drinks.map((d) => (
+							{menu.drinks.map((d) => (
 								<div
 									key={d.id}
 									className={`option-card ${form.drink === d.id ? "selected" : ""}`}
@@ -291,14 +306,14 @@ export default function OrderPage() {
 
 			// ── Step 6: review ───────────────────────────────────────────────────────
 			case 6: {
-				const baseItem = POKE_MENU.bases.find((b) => b.id === form.base);
-				const proteinItem = POKE_MENU.proteins.find(
+				const baseItem = menu.bases.find((b) => b.id === form.base);
+				const proteinItem = menu.proteins.find(
 					(p) => p.id === form.protein,
 				);
-				const sauceItem = POKE_MENU.sauces.find((s) => s.id === form.sauce);
-				const drinkItem = POKE_MENU.drinks.find((d) => d.id === form.drink);
+				const sauceItem = menu.sauces.find((s) => s.id === form.sauce);
+				const drinkItem = menu.drinks.find((d) => d.id === form.drink);
 				const toppingNames = form.toppings
-					.map((t) => POKE_MENU.toppings.find((tp) => tp.id === t)?.name)
+					.map((t) => menu.toppings.find((tp) => tp.id === t)?.name)
 					.filter(Boolean)
 					.join(", ");
 
@@ -318,7 +333,7 @@ export default function OrderPage() {
 
 						<div className='summary-row'>
 							<span>Base bowl</span>
-							<span>{formatPrice(BASE_BOWL_PRICE)}</span>
+							<span>{formatPrice(menu.baseBowlPriceVnd)}</span>
 						</div>
 						<div className='summary-row'>
 							<span>{baseItem?.name}</span>
@@ -341,7 +356,7 @@ export default function OrderPage() {
 										form.toppings.reduce(
 											(s, t) =>
 												s +
-												(POKE_MENU.toppings.find((tp) => tp.id === t)?.price ??
+												(menu.toppings.find((tp) => tp.id === t)?.price ??
 													0),
 											0,
 										),
@@ -404,6 +419,12 @@ export default function OrderPage() {
 	};
 
 	// ── Layout ───────────────────────────────────────────────────────────────────
+
+  if(menuLoading) return <><Nav/><main className="page"><div className="card"><p>Đang tải menu từ backend...</p></div></main></>;
+  if(menuError) return <><Nav/><main className="page"><div className="card">
+    <p role="alert" className="alert alert-error">{menuError}</p>
+    <button type="button" className="btn btn-primary" onClick={()=>setRetry(x=>x+1)}>Thử tải lại menu</button>
+  </div></main></>;
 
 	return (
 		<>

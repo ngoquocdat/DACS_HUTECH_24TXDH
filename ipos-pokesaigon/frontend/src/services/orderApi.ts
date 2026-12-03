@@ -103,7 +103,15 @@ export interface MenuCandidate {
 export function getCandidates(requestBody: {maxBudgetVnd:number;protein?:string;avoidSpicy?:boolean}): Promise<{items:MenuCandidate[];engine:string}> {
   return request("/recommendations/candidates", {method:"POST",body:JSON.stringify(requestBody)});
 }
-export function getMenu(): Promise<unknown> { return request("/menu"); }
+export interface BackendMenu {
+  baseBowlPriceVnd: number;
+  bases: Record<string,{name:string;price:number}>;
+  proteins: Record<string,{name:string;price:number}>;
+  toppings: Record<string,{name:string;price:number}>;
+  sauces: Record<string,{name:string;price:number}>;
+  drinks: Record<string,{name:string;price:number}>;
+}
+export function getMenu(): Promise<BackendMenu> { return request<BackendMenu>("/menu"); }
 
 export interface AiUsage { inputTokens:number; outputTokens:number;latencyMs:number }
 export interface AiRecommendation {
