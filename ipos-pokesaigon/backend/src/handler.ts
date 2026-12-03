@@ -2,6 +2,9 @@ import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 import { orderService, InvalidOrderTransitionError } from "./services/orderService";
 import { can, principalFromVerifiedGatewayEvent } from "./auth/principal";
 import { aggregateOrders } from "./services/analyticsService";
+import { isAiRecommendationInput, recommendWithBedrock } from "./ai/aiRecommendation";
+import { askManagerCopilot, validQuestion } from "./ai/managerCopilot";
+import { answerKnowledge, validKnowledgeQuestion } from "./ai/knowledgeAssistant";
 import { generateCandidates, publicMenu, validateRecommendationRequest } from "./services/recommendationService";
 import {
 	validateCreateOrder,
@@ -73,10 +76,29 @@ export const handler = async (
   const principal = principalFromVerifiedGatewayEvent(event);
   if (!principal) return err(401, "UNAUTHORIZED", "Valid Cognito access token required");
 
+  if (event.body && event.body.length > 5000) return err(413, "PAYLOAD_TOO_LARGE", "Request too large");
   // Parse path segments, e.g. /orders/ORD-123/status → ['orders', 'ORD-123', 'status']
 	const segments = path.split("/").filter(Boolean);
 
 	try {
+    if (method === "POST" && path === "/recommendations/ai") {
+      const input = parseBody(event.body);
+      if (!isAiRecommendationInput(input)) return err(400, "VALIDATION_ERROR", "Invalid prompt or budget");
+      const recommendation = await recommendWithBedrock(input);
+      return ok(200, recommendation);
+    }
+    if (method === "POST" && path === "/knowledge/ask") {
+      const question = (parseBody(event.body) as { question?: unknown }).question;
+      if (!validKnowledgeQuestion(question)) return err(400, "VALIDATION_ERROR", "Invalid knowledge question");
+      return ok(200, await answerKnowledge(question));
+    }
+    if (method === "POST" && path === "/manager/copilot") {
+      if (!can(principal, "analytics:read")) return err(403, "FORBIDDEN", "Manager role required");
+      const question = (parseBody(event.body) as { question?: unknown }).question;
+      if (!validQuestion(question)) return err(400, "VALIDATION_ERROR", "Invalid manager question");
+      const stats = aggregateOrders(await orderService.listOrders());
+      return ok(200, await askManagerCopilot(question, stats));
+    }
     if (method === "GET" && path === "/menu") return ok(200, publicMenu());
     if (method === "POST" && path === "/recommendations/candidates") {
       const body = parseBody(event.body);

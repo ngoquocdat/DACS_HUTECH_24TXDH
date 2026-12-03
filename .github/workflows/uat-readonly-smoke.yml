@@ -1,0 +1,70 @@
+name: Thesis UAT Smoke (read-only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/main'
+    environment: uat
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Assume UAT role using OIDC
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_UAT_ROLE_ARN }}
+          aws-region: us-east-1
+          allowed-account-ids: '884028226523'
+          role-session-name: thesis-uat-smoke-readonly
+      - name: Retrieve approved CloudFormation outputs
+        id: endpoints
+        run: |
+          set -euo pipefail
+          ORIGIN="$(aws cloudformation describe-stacks --stack-name thesis-pokesaigon-uat-bootstrap --query 'Stacks[0].Outputs[?OutputKey==`FrontendOrigin`].OutputValue | [0]' --output text)"
+          API="$(aws cloudformation describe-stacks --stack-name thesis-pokesaigon-uat --query 'Stacks[0].Outputs[?OutputKey==`ApiUrl`].OutputValue | [0]' --output text)"
+          if [[ ! "$ORIGIN" =~ ^https://[^/]+$ ]] || [[ ! "$API" =~ ^https://[^/]+$ ]]; then
+            echo "::error::Stacks missing valid HTTPS origins. Was UAT deployed?"
+            exit 1
+          fi
+          echo "origin=$ORIGIN" >> "$GITHUB_OUTPUT"
+          echo "api=$API" >> "$GITHUB_OUTPUT"
+      - name: HTTPS CloudFront SPA availability
+        env:
+          ORIGIN: ${{ steps.endpoints.outputs.origin }}
+        run: |
+          set -euo pipefail
+          for PATH_SUFFIX in / /auth/callback /order /manager /knowledge; do
+            CODE="$(curl --max-time 15 --silent --output /dev/null --write-out '%{http_code}' "$ORIGIN$PATH_SUFFIX")"
+            if [ "$CODE" != "200" ]; then
+              echo "::error::CloudFront SPA path $PATH_SUFFIX returned HTTP $CODE (expected 200)"
+              exit 1
+            fi
+          done
+      - name: API JWT boundary denies unauthenticated reads
+        env:
+          API: ${{ steps.endpoints.outputs.api }}
+        run: |
+          set -euo pipefail
+          for API_PATH in /orders /manager/analytics; do
+            CODE="$(curl --max-time 15 --silent --output /dev/null --write-out '%{http_code}' "$API$API_PATH")"
+            if [ "$CODE" != "401" ]; then
+              echo "::error::Unauthorized API GET $API_PATH returned HTTP $CODE (expected 401)"
+              exit 1
+            fi
+          done
+      - name: Summarize non-invasive smoke checks
+        run: |
+          {
+            echo "### Read-only UAT smoke checks"
+            echo "- HTTPS frontend routes: PASS"
+            echo "- API anonymous JWT access denied: PASS"
+            echo "- No orders modified, no users created, no data seeded"
+            echo "- Still required: Cognito login, staff role authorization, full order lifecycle, Bedrock and RAG live evaluation"
+          } >> "$GITHUB_STEP_SUMMARY"
