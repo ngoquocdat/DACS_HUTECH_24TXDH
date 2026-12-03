@@ -1,6 +1,7 @@
 import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 import { orderService, InvalidOrderTransitionError } from "./services/orderService";
 import { can, principalFromVerifiedGatewayEvent } from "./auth/principal";
+import { aggregateOrders } from "./services/analyticsService";
 import {
 	validateCreateOrder,
 	validateUpdateStatus,
@@ -75,6 +76,12 @@ export const handler = async (
 	const segments = path.split("/").filter(Boolean);
 
 	try {
+    // Aggregated only; do not return customer PII to dashboard.
+    if (method === "GET" && path === "/manager/analytics") {
+      if (!can(principal, "analytics:read")) return err(403, "FORBIDDEN", "Manager role required");
+      const orders = await orderService.listOrders();
+      return ok(200, aggregateOrders(orders));
+    }
 		// ── POST /orders ────────────────────────────────────────────────────────
 		if (method === "POST" && path === "/orders") {
       if (!can(principal, "order:create")) return err(403, "FORBIDDEN", "Insufficient role");
