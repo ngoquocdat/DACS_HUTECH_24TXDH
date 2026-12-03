@@ -104,3 +104,33 @@ export function getCandidates(requestBody: {maxBudgetVnd:number;protein?:string;
   return request("/recommendations/candidates", {method:"POST",body:JSON.stringify(requestBody)});
 }
 export function getMenu(): Promise<unknown> { return request("/menu"); }
+
+export interface AiUsage { inputTokens:number; outputTokens:number;latencyMs:number }
+export interface AiRecommendation {
+  engine:"bedrock-nova-lite"|"deterministic-fallback";
+  choice:MenuCandidate|null;
+  explanation:string;
+  usage:AiUsage|null;
+}
+export function getAiRecommendation(body:{prompt:string;maxBudgetVnd:number;protein?:string;avoidSpicy?:boolean}):Promise<AiRecommendation> {
+  return request("/recommendations/ai",{method:"POST",body:JSON.stringify(body)});
+}
+export interface CopilotResponse {
+  engine:"bedrock-nova-lite"|"deterministic-fallback";
+  tool:"getRevenueSummary"|"getOrderStatusSummary"|"getTopProteins";
+  answer:string;
+  data:unknown;
+  usage:AiUsage|null;
+}
+export function askCopilot(question:string):Promise<CopilotResponse>{
+  return request("/manager/copilot",{method:"POST",body:JSON.stringify({question})});
+}
+export interface KnowledgeResponse {
+  engine:"bedrock-grounded"|"retrieval-only"|"abstain";
+  answer:string;
+  evidence:Array<{sourceId:string;title:string;excerpt:string}>;
+  usage:AiUsage|null;
+}
+export function askKnowledge(question:string):Promise<KnowledgeResponse>{
+  return request("/knowledge/ask",{method:"POST",body:JSON.stringify({question})});
+}
