@@ -5,6 +5,7 @@ import OrderPage from "./pages/OrderPage";
 import KitchenPage from "./pages/KitchenPage";
 import CashierPage from "./pages/CashierPage";
 import ManagerPage from "./pages/ManagerPage";
+import RecommendationPage from "./pages/RecommendationPage";
 import { accessToken, finishLogin, hasRole, login, type UiRole } from "./auth/cognito";
 import "./index.css";
 
@@ -49,6 +50,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <Route path="/auth/callback" element={<Callback />} />
         <Route path="/order" element={<Protected roles={["CUSTOMER","MANAGER","KITCHEN","CASHIER"]}><OrderPage /></Protected>} />
         <Route path="/kitchen" element={<Protected roles={["KITCHEN","MANAGER"]}><KitchenPage /></Protected>} />
+        <Route path="/recommend" element={<Protected roles={["CUSTOMER","MANAGER","KITCHEN","CASHIER"]}><RecommendationPage /></Protected>} />
         <Route path="/manager" element={<Protected roles={["MANAGER"]}><ManagerPage /></Protected>} />
         <Route path="/cashier" element={<Protected roles={["CASHIER","MANAGER"]}><CashierPage /></Protected>} />
         <Route path="*" element={<Navigate to="/order" replace />} />
