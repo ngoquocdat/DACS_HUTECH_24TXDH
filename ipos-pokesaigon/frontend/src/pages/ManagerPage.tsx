@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Nav from "../components/Nav";
-import { getManagerAnalytics, type ManagerAnalytics } from "../services/orderApi";
+import { getManagerAnalytics, askCopilot, type CopilotResponse, type ManagerAnalytics } from "../services/orderApi";
 import { formatPrice } from "../constants/menu";
 
 const fmt = (n: number) => n.toLocaleString("vi-VN");
@@ -8,6 +8,10 @@ export default function ManagerPage() {
   const [data, setData] = useState<ManagerAnalytics | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [copilotQuestion,setCopilotQuestion] = useState("Doanh thu hiện tại là bao nhiêu?");
+  const [copilotResult,setCopilotResult] = useState<CopilotResponse|null>(null);
+  const [copilotBusy,setCopilotBusy] = useState(false);
+  const [copilotError,setCopilotError] = useState("");
   const refresh = useCallback(async () => {
     setLoading(true);
     try { setData(await getManagerAnalytics()); setError(""); }
@@ -15,6 +19,12 @@ export default function ManagerPage() {
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
+  async function submitCopilot(e:React.FormEvent) {
+    e.preventDefault(); setCopilotBusy(true); setCopilotError("");
+    try {setCopilotResult(await askCopilot(copilotQuestion));}
+    catch(e){setCopilotError(e instanceof Error?e.message:"Copilot không khả dụng");}
+    finally{setCopilotBusy(false);}
+  }
   const cards = data ? [
     ["Tổng đơn hàng", fmt(data.totalOrders)],
     ["Đơn đã thanh toán", fmt(data.paidOrders)],
@@ -55,6 +65,23 @@ export default function ManagerPage() {
         <h2>Top protein bán chạy (theo số lượng đã thanh toán)</h2>
         {data.topProteins.length===0 ? <p>Chưa có dữ liệu.</p> :
         <ol style={{paddingLeft:24}}>{data.topProteins.map(x=><li key={x.id}>{x.id}: {fmt(x.quantity)} phần</li>)}</ol>}
+      </section>
+      <section className="card">
+        <h2>Restaurant Copilot — Chỉ đọc</h2>
+        <p className="subtitle">AI chỉ lựa chọn công cụ phân tích; mọi chỉ số được tính từ backend. Không thể thay đổi trạng thái hay thanh toán.</p>
+        <form onSubmit={e=>void submitCopilot(e)}>
+          <label htmlFor="copilot-question">Câu hỏi quản lý</label>
+          <textarea id="copilot-question" value={copilotQuestion} maxLength={300} rows={2} onChange={e=>setCopilotQuestion(e.target.value)} />
+          <button className="btn btn-primary" style={{marginTop:12}} type="submit" disabled={copilotBusy||copilotQuestion.trim().length<5}>
+            {copilotBusy?"Đang phân tích...":"Hỏi Copilot"}
+          </button>
+        </form>
+        {copilotError && <p role="alert" className="alert alert-error">{copilotError}</p>}
+        {copilotResult && <div style={{marginTop:18}} aria-live="polite">
+          <p><strong>{copilotResult.answer}</strong></p>
+          <p className="text-sm text-muted">Công cụ: {copilotResult.tool} · {copilotResult.engine==="bedrock-nova-lite"?"Bedrock Nova Lite":"Quy tắc dự phòng"}</p>
+          {copilotResult.usage && <p className="text-sm text-muted">Tokens: {copilotResult.usage.inputTokens}/{copilotResult.usage.outputTokens} · {copilotResult.usage.latencyMs}ms</p>}
+        </div>}
       </section>
       <p className="text-sm text-muted">Dữ liệu tổng hợp theo toàn bộ đơn hàng hiện có. Với lưu lượng lớn, cần chuyển sang chỉ mục và tổng hợp định kỳ.</p>
     </>}
