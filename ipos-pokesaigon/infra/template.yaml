@@ -123,9 +123,39 @@ Resources:
             Path: /
             Method: ANY
             ApiId: !Ref OrdersApi
+        AiRecommendation:
+          Type: HttpApi
+          Properties:
+            Path: /recommendations/ai
+            Method: POST
+            ApiId: !Ref OrdersApi
+            RouteSettings:
+              ThrottlingBurstLimit: 2
+              ThrottlingRateLimit: 0.1
+        AiManagerCopilot:
+          Type: HttpApi
+          Properties:
+            Path: /manager/copilot
+            Method: POST
+            ApiId: !Ref OrdersApi
+            RouteSettings:
+              ThrottlingBurstLimit: 2
+              ThrottlingRateLimit: 0.1
+        AiKnowledgeAssistant:
+          Type: HttpApi
+          Properties:
+            Path: /knowledge/ask
+            Method: POST
+            ApiId: !Ref OrdersApi
+            RouteSettings:
+              ThrottlingBurstLimit: 2
+              ThrottlingRateLimit: 0.1
   OrdersApi:
     Type: AWS::Serverless::HttpApi
     Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 8
+        ThrottlingRateLimit: 3
       Auth:
         DefaultAuthorizer: CognitoJwtAuthorizer
         Authorizers:
