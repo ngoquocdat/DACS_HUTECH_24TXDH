@@ -1,6 +1,7 @@
 import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 import { orderService, InvalidOrderTransitionError } from "./services/orderService";
 import { can, principalFromVerifiedGatewayEvent } from "./auth/principal";
+import { aggregateOrders } from "./services/analyticsService";
 import { generateCandidates, publicMenu, validateRecommendationRequest } from "./services/recommendationService";
 import {
 	validateCreateOrder,
@@ -79,8 +80,14 @@ export const handler = async (
     if (method === "GET" && path === "/menu") return ok(200, publicMenu());
     if (method === "POST" && path === "/recommendations/candidates") {
       const body = parseBody(event.body);
-      if (!validateRecommendationRequest(body)) return err(400, "VALIDATION_ERROR", "Valid maxBudgetVnd (99000-1000000), optional protein and avoidSpicy required");
+      if (!validateRecommendationRequest(body)) return err(400, "VALIDATION_ERROR", "Invalid maxBudgetVnd or preferences");
       return ok(200, { items: generateCandidates(body), engine: "deterministic-v1" });
+    }
+    // Aggregated only; do not return customer PII to dashboard.
+    if (method === "GET" && path === "/manager/analytics") {
+      if (!can(principal, "analytics:read")) return err(403, "FORBIDDEN", "Manager role required");
+      const orders = await orderService.listOrders();
+      return ok(200, aggregateOrders(orders));
     }
 		// ── POST /orders ────────────────────────────────────────────────────────
 		if (method === "POST" && path === "/orders") {

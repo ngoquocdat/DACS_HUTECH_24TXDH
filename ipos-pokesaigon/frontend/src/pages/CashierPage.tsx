@@ -109,9 +109,7 @@ export default function CashierPage() {
 									<OrderCard
 										order={order}
 										actions={
-											order.status === "READY" ||
-											order.status === "PREPARING" ||
-											order.status === "PENDING" ? (
+											order.status === "READY" ? (
 												<button
 													className='btn btn-success btn-sm'
 													disabled={payingId === order.orderId}

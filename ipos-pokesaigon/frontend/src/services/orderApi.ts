@@ -82,6 +82,20 @@ export function markOrderPaid(
 	});
 }
 
+export interface ManagerAnalytics {
+  totalOrders: number;
+  paidOrders: number;
+  cancelledOrders: number;
+  revenueVnd: number;
+  averagePaidOrderVnd: number;
+  statusCounts: Record<OrderStatus, number>;
+  topProteins: Array<{ id: string; quantity: number }>;
+  salesByDay: Array<{ date: string; revenueVnd: number; paidOrders: number }>;
+}
+export function getManagerAnalytics(): Promise<ManagerAnalytics> {
+  return request<ManagerAnalytics>("/manager/analytics");
+}
+
 export interface MenuCandidate {
   selection: {base:string;protein:string;toppings:string[];sauce:string;drink:string;quantity:1};
   totalAmountVnd:number;reason:string;
