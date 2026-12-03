@@ -27,9 +27,10 @@ export function principalFromVerifiedGatewayEvent(event: APIGatewayProxyEventV2)
   return { sub: claims.sub, roles: matched.length ? matched : ["CUSTOMER"] };
 }
 
-export function can(principal: Principal, action: "order:create" | "order:list" | "order:read-all" | "order:status" | "order:payment"): boolean {
+export function can(principal: Principal, action: "order:create" | "order:list" | "order:read-all" | "order:status" | "order:payment" | "analytics:read"): boolean {
   switch (action) {
     case "order:create": return true;
+    case "analytics:read": return principal.roles.includes("MANAGER");
     case "order:list":
     case "order:read-all": return principal.roles.some(r => r === "KITCHEN" || r === "CASHIER" || r === "MANAGER");
     case "order:status": return principal.roles.some(r => r === "KITCHEN" || r === "MANAGER");
