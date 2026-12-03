@@ -1,0 +1,47 @@
+name: Thesis Browser E2E (mocked API)
+
+on:
+  pull_request:
+    paths:
+      - 'ipos-pokesaigon/frontend/**'
+      - 'tests/browser/**'
+      - '.github/workflows/browser-e2e.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ipos-pokesaigon/frontend/package-lock.json
+      - name: Install UI
+        working-directory: ipos-pokesaigon/frontend
+        run: npm ci
+      - name: Start Vite with mockable same-origin API
+        env:
+          VITE_API_BASE_URL: http://127.0.0.1:5173
+          VITE_COGNITO_CLIENT_ID: ci-client
+          VITE_COGNITO_DOMAIN: https://example.auth.us-east-1.amazoncognito.com
+        run: |
+          cd ipos-pokesaigon/frontend
+          npm run dev -- --host 127.0.0.1 > /tmp/thesis-vite.log 2>&1 &
+          for x in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:5173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/thesis-vite.log
+          exit 1
+      - name: Install Python Playwright
+        run: |
+          python3 -m pip install --user --break-system-packages playwright==1.57.0
+          python3 -m playwright install --with-deps chromium
+      - name: Run role/menu/AI browser tests
+        run: python3 tests/browser/test_ui_smoke.py
