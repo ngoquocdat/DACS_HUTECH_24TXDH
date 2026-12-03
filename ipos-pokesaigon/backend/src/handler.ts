@@ -1,6 +1,7 @@
 import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 import { orderService, InvalidOrderTransitionError } from "./services/orderService";
 import { can, principalFromVerifiedGatewayEvent } from "./auth/principal";
+import { generateCandidates, publicMenu, validateRecommendationRequest } from "./services/recommendationService";
 import {
 	validateCreateOrder,
 	validateUpdateStatus,
@@ -75,6 +76,12 @@ export const handler = async (
 	const segments = path.split("/").filter(Boolean);
 
 	try {
+    if (method === "GET" && path === "/menu") return ok(200, publicMenu());
+    if (method === "POST" && path === "/recommendations/candidates") {
+      const body = parseBody(event.body);
+      if (!validateRecommendationRequest(body)) return err(400, "VALIDATION_ERROR", "Valid maxBudgetVnd (99000-1000000), optional protein and avoidSpicy required");
+      return ok(200, { items: generateCandidates(body), engine: "deterministic-v1" });
+    }
 		// ── POST /orders ────────────────────────────────────────────────────────
 		if (method === "POST" && path === "/orders") {
       if (!can(principal, "order:create")) return err(403, "FORBIDDEN", "Insufficient role");

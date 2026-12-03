@@ -81,3 +81,12 @@ export function markOrderPaid(
 		body: JSON.stringify({ paymentStatus: "PAID" }),
 	});
 }
+
+export interface MenuCandidate {
+  selection: {base:string;protein:string;toppings:string[];sauce:string;drink:string;quantity:1};
+  totalAmountVnd:number;reason:string;
+}
+export function getCandidates(requestBody: {maxBudgetVnd:number;protein?:string;avoidSpicy?:boolean}): Promise<{items:MenuCandidate[];engine:string}> {
+  return request("/recommendations/candidates", {method:"POST",body:JSON.stringify(requestBody)});
+}
+export function getMenu(): Promise<unknown> { return request("/menu"); }
