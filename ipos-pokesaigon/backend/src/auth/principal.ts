@@ -8,6 +8,21 @@ export interface Principal {
 
 // API Gateway's JWT authorizer verifies JWT signature, issuer, expiry and app-client audience.
 // Never parse an Authorization header as trustworthy claims inside this Lambda.
+export function parseCognitoGroups(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string");
+  if (typeof value !== "string" || !value.trim()) return [];
+  const input = value.trim();
+  if (input.startsWith("[")) {
+    try {
+      const parsed: unknown = JSON.parse(input);
+      if (Array.isArray(parsed)) return parsed.filter((item): item is string => typeof item === "string");
+    } catch { /* Handle non-JSON bracketed claims when the gateway serializes a list. */ }
+    if (!input.endsWith("]")) return [];
+    return input.slice(1, -1).split(",").map(part => part.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+  }
+  return input.split(",").map(part => part.trim()).filter(Boolean);
+}
+
 export function principalFromVerifiedGatewayEvent(event: APIGatewayProxyEventV2): Principal | null {
   const context = event.requestContext as typeof event.requestContext & {
     authorizer?: { jwt?: { claims?: Record<string, unknown> } };
@@ -18,9 +33,7 @@ export function principalFromVerifiedGatewayEvent(event: APIGatewayProxyEventV2)
   if (claims.token_use !== "access" || claims.client_id !== configuredClientId) return null;
   if (typeof claims.sub !== "string" || !claims.sub.trim()) return null;
   const rawGroups: unknown = claims["cognito:groups"];
-  const groups: string[] =
-    Array.isArray(rawGroups) ? rawGroups.filter((x): x is string => typeof x === "string") :
-    typeof rawGroups === "string" ? rawGroups.replace(/^\[/, "").replace(/\]$/, "").split(",").map(x => x.trim()) : [];
+  const groups = parseCognitoGroups(rawGroups);
   const allowed: AppRole[] = ["KITCHEN", "CASHIER", "MANAGER"];
   const matched = allowed.filter(role => groups.includes(role));
   // New accounts cannot self-assign privileges: only admin-assigned Cognito groups are elevated.
