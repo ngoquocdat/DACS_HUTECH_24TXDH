@@ -103,7 +103,9 @@ export const orderRepository = {
 				new UpdateCommand({
 					TableName: TABLE_NAME,
 					Key: { orderId },
-					UpdateExpression: "SET #status = :status, updatedAt = :updatedAt",
+					UpdateExpression: "SET #status = :status, updatedAt = :updatedAt" +
+            (status === "PREPARING" ? ", preparingAt = :updatedAt" : "") +
+            (status === "READY" ? ", readyAt = :updatedAt" : ""),
 					ExpressionAttributeNames: { "#status": "status" },
 					ExpressionAttributeValues: { ":status": status, ":expected": expectedStatus, ":unpaid": "UNPAID", ":updatedAt": now },
 					ConditionExpression: "attribute_exists(orderId) AND #status = :expected AND paymentStatus = :unpaid",
