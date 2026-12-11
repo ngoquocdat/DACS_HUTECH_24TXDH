@@ -1,265 +1,35 @@
-# Infrastructure — Deploy Guide
-This folder contains the AWS SAM template for deploying the iPOS Pokesaigon
-backend to AWS.
+# iPOS Pokesaigon — AWS infrastructure (current deployment process)
 
-## What gets deployed
+Current serverless design: private S3 + CloudFront frontend, Cognito User Pool, API Gateway HTTP API JWT authorizer, Lambda (Node.js 24), DynamoDB on-demand, optional SNS and Bedrock Nova Lite inference.
 
-| Resource             | Type            | Name                                 |
-| -------------------- | --------------- | ------------------------------------ |
-| API Gateway HTTP API | REST endpoint   | Auto-generated URL                   |
-| Lambda function      | Node.js 20      | `ipos-order-api-handler`             |
-| DynamoDB table       | NoSQL           | `PokesaigonOrders`                   |
-| IAM role             | Least-privilege | Auto-created by SAM                  |
-| CloudWatch logs      | Auto            | `/aws/lambda/ipos-order-api-handler` |
+**Do not follow older examples with static AWS keys or public unauthenticated APIs.** No AWS access keys, tokens, `aws configure` secrets or account details should be committed.
 
----
+## Templates
 
-## Prerequisites
+- `bootstrap-uat.yaml` — private buckets, CloudFront OAC, UAT IAM roles, deployment permissions.
+- `template.yaml` — Cognito groups, JWT-protected HTTP API, Lambda, DynamoDB, throttled AI endpoints.
 
-1. **AWS CLI installed and configured**
+## Secure UAT deployment sequence
 
-   ```bash
-   aws --version
-   aws configure
-   ```
+1. Confirm all previously exposed credentials have been revoked, rotated and audited; inspect IAM, CloudTrail and billing.
+2. Review `bootstrap-uat.yaml` IAM policies and require GitHub Environment `uat` to be restricted to `main` and protected with approval.
+3. Set environment variable `AWS_UAT_ROLE_ARN` to an OIDC role **only after** its trust policy is reviewed. Do not create static GitHub AWS credentials.
+4. On GitHub Actions, dispatch `Verify Thesis UAT OIDC (no deployment)`. Confirm expected STS account identity.
+5. An AWS administrator deploys `bootstrap-uat.yaml` after reviewing resources, roles, costs and CloudFormation capabilities.
+6. Record bootstrap output values. Set environment variable `UAT_DEPLOY_APPROVED=true` only after explicitly approving the intended deployment.
+7. Dispatch `Deploy Thesis UAT (manual, guarded)`. This workflow builds both apps, assumes the role via OIDC, packages/deploys SAM via CloudFormation, publishes frontend to the private S3 bucket and invalidates CloudFront.
+8. Read deployment outputs `FrontendOrigin`, `ApiUrl` and Cognito app client configuration. Run `Thesis UAT Smoke (read-only)` and validate real logins and Bedrock usage before sharing the URL.
 
-   Enter your `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, region
-   (`ap-southeast-1`), and output format (`json`).
+### Public URL
 
-2. **AWS SAM CLI installed**
+Bootstrap outputs `FrontendOrigin` as an HTTPS CloudFront URL; this is the public URL to report **only after** the stack exists and the website responds. A custom `www.<owned-domain>` requires domain ownership, ACM certificate, DNS/Route53 and CloudFront aliases.
 
-   ```bash
-   # Windows (via Chocolatey)
-   choco install aws-sam-cli
+### Cost controls and security notes
 
-   # Or download installer from:
-   # https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html
+AWS may charge for CloudFront, Cognito, Bedrock, DynamoDB and CloudWatch usage. AI route throttling limits request pressure but does **not** enforce a hard budget cap. Review AWS Budgets alarms and IAM scope before switching on public traffic.
 
-   sam --version
-   ```
+See `docs/defense/FINAL-STAGE-STATUS-2026-12-11.md` for the exact completion criteria, `docs/deployment/UAT-BOOTSTRAP-AND-RELEASE.md` for release commands, and `docs/deployment/AI-COST-GUARDRAILS.md`.
 
-3. **Backend built**
+### Local frontend/backend
 
-   ```bash
-   cd ../backend
-   npm install
-   npm run build
-   ```
-
----
-
-## Deploy to AWS
-
-### Step 1 — Install AWS SAM CLI
-
-```bash
-# Windows — install via pip (requires Python)
-pip install aws-sam-cli
-
-# Verify
-sam --version
-```
-
-### Step 2 — Configure AWS credentials
-
-```bash
-aws configure
-```
-
-Enter:
-
-```
-AWS Access Key ID     : <your key>
-AWS Secret Access Key : <your secret>
-Default region name   : ap-southeast-1
-Default output format : json
-```
-
-### Step 3 — Build backend
-
-```bash
-cd ../backend
-npm install
-npm run build
-```
-
-This compiles TypeScript to `backend/dist/`. SAM packages `dist/` +
-`node_modules` and uploads to S3.
-
-### Step 4 — First-time guided deploy
-
-```bash
-cd ../infra
-sam deploy --guided
-```
-
-Answer the prompts:
-
-```
-Stack Name                        : ipos-pokesaigon-stack
-AWS Region                        : ap-southeast-1
-CorsOrigin                        : *
-SnsTopicArn                       : (leave empty, press Enter)
-Confirm changes before deploy     : Y
-Allow SAM CLI IAM role creation   : Y
-OrderApiFunction has no auth...   : Y  (press Y twice)
-Save arguments to samconfig.toml  : Y
-SAM configuration file            : (Enter)
-SAM configuration environment     : (Enter)
-Deploy this changeset?            : Y
-```
-
-SAM will:
-
-1. Create a managed S3 bucket
-   (`aws-sam-cli-managed-default-samclisourcebucket-*`) to store the Lambda
-   package
-2. Upload the compiled backend (~10 MB) to that S3 bucket
-3. Create a CloudFormation changeset and deploy 7 resources:
-   - `AWS::DynamoDB::Table` — PokesaigonOrders
-   - `AWS::IAM::Role` — Lambda execution role
-   - `AWS::Lambda::Function` — ipos-order-api-handler
-   - `AWS::ApiGatewayV2::Api` — HTTP API
-   - `AWS::ApiGatewayV2::Stage` — default stage
-   - `AWS::Lambda::Permission` × 2 — allow API Gateway to invoke Lambda
-
-### Step 5 — Subsequent deploys (after samconfig.toml is saved)
-
-```bash
-cd infra
-sam deploy
-```
-
-### Step 6 — Copy the API URL
-
-After deploy completes, copy the `ApiUrl` from the Outputs section:
-
-```
-Outputs
--------
-Key   ApiUrl
-Value https://xxxxxxxxxx.execute-api.ap-southeast-1.amazonaws.com
-```
-
-Put this URL in:
-
-- `frontend/.env` → `VITE_API_BASE_URL=https://xxxxxxxxxx...`
-- `aws.config` → `API_BASE_URL=https://xxxxxxxxxx...`
-
-### Troubleshooting: DynamoDB table already exists
-
-If a previous partial deploy left a `PokesaigonOrders` table outside
-CloudFormation, the deploy will fail with `ResourceExistenceCheck`. Fix:
-
-```bash
-# Delete the orphaned table (only if it has 0 items)
-aws dynamodb delete-table --table-name PokesaigonOrders --region ap-southeast-1
-aws dynamodb wait table-not-exists --table-name PokesaigonOrders --region ap-southeast-1
-
-# Then retry
-sam deploy
-```
-
----
-
-## Local development with SAM CLI
-
-You can run the Lambda locally without deploying to AWS:
-
-```bash
-# In backend/ — build first
-cd ../backend && npm run build && cd ../infra
-
-# Start local API (uses DynamoDB Local or AWS DynamoDB depending on env)
-sam local start-api --env-vars env.json
-```
-
-Create `infra/env.json` for local overrides:
-
-```json
-{
-	"OrderApiFunction": {
-		"DYNAMODB_TABLE_NAME": "PokesaigonOrders",
-		"DYNAMODB_ENDPOINT": "http://host.docker.internal:8000",
-		"CORS_ORIGIN": "*",
-		"SNS_NEW_ORDER_TOPIC_ARN": ""
-	}
-}
-```
-
----
-
-## View Lambda logs
-
-```bash
-# Stream logs in real time
-sam logs -n ipos-order-api-handler --stack-name ipos-pokesaigon-stack --tail
-
-# Or use AWS CLI
-aws logs tail /aws/lambda/ipos-order-api-handler --follow
-```
-
----
-
-## Tear down (delete all AWS resources)
-
-```bash
-sam delete --stack-name ipos-pokesaigon-stack
-```
-
-This deletes Lambda, API Gateway, and the DynamoDB table (all data will be
-lost).
-
----
-
-## Optional: SNS Email notification
-
-1. Go to **AWS Console → SNS → Create topic**
-   - Type: Standard
-   - Name: `PokesaigonNewOrderTopic`
-
-2. **Create subscription**
-   - Protocol: Email
-   - Endpoint: kitchen email address
-
-3. **Confirm** the subscription in the email inbox.
-
-4. Copy the Topic ARN and re-deploy:
-
-   ```bash
-   sam deploy --parameter-overrides SnsTopicArn=arn:aws:sns:ap-southeast-1:123456789012:PokesaigonNewOrderTopic
-   ```
-
----
-
-## Optional: S3 receipt export
-
-Add S3 permissions to `template.yaml` and implement the export in
-`backend/src/handler.ts`. Set `S3_RECEIPT_BUCKET` in the Lambda environment
-variables.
-
----
-
-## Deployed stack — AWS Console links
-
-Stack deployed to region: `ap-southeast-1` Stack name: `ipos-pokesaigon-stack`
-
-| Service         | AWS Console Link                                                                                                                                                             |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lambda          | [ipos-order-api-handler](https://ap-southeast-1.console.aws.amazon.com/lambda/home?region=ap-southeast-1#/functions/ipos-order-api-handler)                                  |
-| DynamoDB        | [PokesaigonOrders table](https://ap-southeast-1.console.aws.amazon.com/dynamodbv2/home?region=ap-southeast-1#table?name=PokesaigonOrders)                                    |
-| API Gateway     | [HTTP APIs](https://ap-southeast-1.console.aws.amazon.com/apigateway/home?region=ap-southeast-1)                                                                             |
-| CloudFormation  | [ipos-pokesaigon-stack](https://ap-southeast-1.console.aws.amazon.com/cloudformation/home?region=ap-southeast-1#/stacks)                                                     |
-| CloudWatch Logs | [Lambda log group](https://ap-southeast-1.console.aws.amazon.com/cloudwatch/home?region=ap-southeast-1#logsV2:log-groups/log-group/%2Faws%2Flambda%2Fipos-order-api-handler) |
-
-### API endpoint
-
-```
-https://noc6xmty0c.execute-api.ap-southeast-1.amazonaws.com
-```
-
-Set this in `frontend/.env`:
-
-```
-VITE_API_BASE_URL=https://noc6xmty0c.execute-api.ap-southeast-1.amazonaws.com
-```
+`frontend/.env.example` and `backend/.env.example` provide configuration names. The Lambda handler rejects requests without verified JWT authorizer context, including bare requests to the local server; a local OpenAPI UI is **not** proof of a functioning authenticated local environment. Use a real Cognito staging setup or explicit isolated test fixtures. Never disable backend RBAC to make an unauthenticated public demo appear functional.

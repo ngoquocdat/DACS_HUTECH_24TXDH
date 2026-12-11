@@ -103,3 +103,10 @@ test.after(() => {
   if (previous === undefined) delete process.env.COGNITO_CLIENT_ID;
   else process.env.COGNITO_CLIENT_ID = previous;
 });
+
+test("supports Cognito groups serialized as JSON arrays", () => {
+  const principal = principalFromVerifiedGatewayEvent(event({ groups: '["MANAGER","KITCHEN"]' }));
+  assert.deepEqual(principal.roles, ["KITCHEN","MANAGER"]);
+  const unknown = principalFromVerifiedGatewayEvent(event({ groups: '["UNKNOWN"]' }));
+  assert.deepEqual(unknown.roles, ["CUSTOMER"]);
+});

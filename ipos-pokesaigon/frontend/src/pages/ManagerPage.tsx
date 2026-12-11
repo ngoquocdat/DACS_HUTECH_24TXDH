@@ -31,6 +31,8 @@ export default function ManagerPage() {
     ["Doanh thu đã thanh toán", formatPrice(data.revenueVnd)],
     ["Giá trị đơn trung bình", formatPrice(data.averagePaidOrderVnd)],
     ["Đơn đã hủy", fmt(data.cancelledOrders)],
+    ["Chế biến trung bình", data.averagePreparationMinutes === null ? "Chưa có dữ liệu" : `${data.averagePreparationMinutes} phút`],
+    ["Giờ cao điểm (UTC)", data.peakOrderHourUtc ?? "Chưa có dữ liệu"],
   ] : [];
   return <><Nav /><main className="page-wide">
     <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}>

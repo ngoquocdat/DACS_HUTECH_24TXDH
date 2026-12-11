@@ -90,7 +90,15 @@ export function accessToken(): string | null {
 export type UiRole = "CUSTOMER" | "KITCHEN" | "CASHIER" | "MANAGER";
 export function roles(): UiRole[] {
   const raw = claims()?.["cognito:groups"];
-  const groups = Array.isArray(raw) ? raw : typeof raw === "string" ? [raw] : [];
+  const groups = Array.isArray(raw) ? raw : typeof raw === "string" ? (() => {
+    const input=raw.trim();
+    if (!input.startsWith("[")) return input.split(",").map(item => item.trim());
+    try {
+      const parsed: unknown=JSON.parse(input);
+      if (Array.isArray(parsed)) return parsed.filter((item): item is string => typeof item === "string");
+    } catch { /* tolerate gateway serialized bracketed lists */ }
+    return input.endsWith("]") ? input.slice(1,-1).split(",").map(item => item.trim().replace(/^["']|["']$/g, "")) : [];
+  })() : [];
   const staff = (["KITCHEN", "CASHIER", "MANAGER"] as UiRole[]).filter(r => groups.includes(r));
   return staff.length ? staff : ["CUSTOMER"];
 }

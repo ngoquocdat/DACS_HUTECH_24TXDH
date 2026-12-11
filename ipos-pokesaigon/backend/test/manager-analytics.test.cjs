@@ -53,3 +53,19 @@ test("analytics endpoint rejects authenticated cashier before database access", 
     else process.env.COGNITO_CLIENT_ID = old;
   }
 });
+
+test("preparation duration and peak order hour derive from recorded workflow timestamps", () => {
+  const { aggregateOrders } = require("../dist/services/analyticsService");
+  const sample = (id, createdAt, preparingAt, readyAt) => ({
+    orderId:id, createdAt, updatedAt:readyAt || createdAt, preparingAt, readyAt,
+    status:"READY",paymentStatus:"UNPAID",totalAmount:100000,items:[],
+  });
+  const analytics = aggregateOrders([
+    sample("A","2026-12-10T11:01:00Z","2026-12-10T11:04:00Z","2026-12-10T11:14:00Z"),
+    sample("B","2026-12-10T11:20:00Z","2026-12-10T11:22:00Z","2026-12-10T11:42:00Z"),
+    sample("C","2026-12-10T16:00:00Z",undefined,undefined),
+  ]);
+  assert.equal(analytics.preparationSampleCount,2);
+  assert.equal(analytics.averagePreparationMinutes,15);
+  assert.equal(analytics.peakOrderHourUtc,"11:00 UTC");
+});

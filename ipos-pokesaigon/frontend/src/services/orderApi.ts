@@ -84,6 +84,9 @@ export function markOrderPaid(
 
 export interface ManagerAnalytics {
   totalOrders: number;
+  averagePreparationMinutes: number | null;
+  preparationSampleCount: number;
+  peakOrderHourUtc: string | null;
   paidOrders: number;
   cancelledOrders: number;
   revenueVnd: number;
@@ -125,7 +128,7 @@ export function getAiRecommendation(body:{prompt:string;maxBudgetVnd:number;prot
 }
 export interface CopilotResponse {
   engine:"bedrock-nova-lite"|"deterministic-fallback";
-  tool:"getRevenueSummary"|"getOrderStatusSummary"|"getTopProteins";
+  tool:"getRevenueSummary"|"getOrderStatusSummary"|"getTopProteins"|"getKitchenPerformance";
   answer:string;
   data:unknown;
   usage:AiUsage|null;

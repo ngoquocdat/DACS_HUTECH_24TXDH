@@ -2,6 +2,9 @@ import type { Order, OrderStatus } from "../types/order";
 
 export interface ManagerAnalytics {
   totalOrders: number;
+  averagePreparationMinutes: number | null;
+  preparationSampleCount: number;
+  peakOrderHourUtc: string | null;
   paidOrders: number;
   cancelledOrders: number;
   revenueVnd: number;
@@ -18,10 +21,25 @@ export function aggregateOrders(orders: readonly Order[]): ManagerAnalytics {
   };
   const proteins = new Map<string, number>();
   const days = new Map<string, { date: string; revenueVnd: number; paidOrders: number }>();
+  const orderHours = new Map<number, number>();
+  let prepSamples = 0;
+  let prepTotalMinutes = 0;
   let paidOrders = 0;
   let cancelledOrders = 0;
   let revenueVnd = 0;
   for (const order of orders) {
+    const createdMs=Date.parse(order.createdAt);
+    if (Number.isFinite(createdMs)) {
+      const hour=new Date(createdMs).getUTCHours();
+      orderHours.set(hour,(orderHours.get(hour)??0)+1);
+    }
+    if (order.preparingAt && order.readyAt) {
+      const started=Date.parse(order.preparingAt), ready=Date.parse(order.readyAt);
+      if (Number.isFinite(started) && Number.isFinite(ready) && ready >= started) {
+        prepSamples++;
+        prepTotalMinutes+=(ready-started)/60000;
+      }
+    }
     if (Object.prototype.hasOwnProperty.call(statusCounts, order.status)) statusCounts[order.status]++;
     if (order.status === "CANCELLED") cancelledOrders++;
     if (order.paymentStatus !== "PAID" || order.status !== "PAID") continue;
@@ -42,6 +60,9 @@ export function aggregateOrders(orders: readonly Order[]): ManagerAnalytics {
   }
   return {
     totalOrders: orders.length,
+    averagePreparationMinutes: prepSamples ? Math.round((prepTotalMinutes / prepSamples)*10)/10 : null,
+    preparationSampleCount: prepSamples,
+    peakOrderHourUtc: orderHours.size ? [...orderHours.entries()].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0].toString().padStart(2,"0")+":00 UTC" : null,
     paidOrders,
     cancelledOrders,
     revenueVnd,
