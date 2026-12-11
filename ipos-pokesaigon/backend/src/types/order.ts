@@ -28,6 +28,8 @@ export interface Order {
 	totalAmount: number;
 	createdAt: string;
 	updatedAt: string;
+  preparingAt?: string;
+  readyAt?: string;
 }
 
 export interface CreateOrderRequest {
