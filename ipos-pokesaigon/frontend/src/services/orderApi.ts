@@ -84,6 +84,9 @@ export function markOrderPaid(
 
 export interface ManagerAnalytics {
   totalOrders: number;
+  averagePreparationMinutes: number | null;
+  preparationSampleCount: number;
+  peakOrderHourUtc: string | null;
   paidOrders: number;
   cancelledOrders: number;
   revenueVnd: number;
