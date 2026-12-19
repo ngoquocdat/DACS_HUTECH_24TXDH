@@ -136,6 +136,10 @@ Resources:
                 Effect: Allow
                 Action: [dynamodb:PutItem, dynamodb:GetItem, dynamodb:UpdateItem, dynamodb:Scan, dynamodb:Query]
                 Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/pokesaigon-orders-uat'
+              - Sid: UatRecommendationHistory
+                Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:Query]
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/pokesaigon-recommendation-history-uat'
               - Sid: BedrockNovaLiteInference
                 Effect: Allow
                 Action: bedrock:InvokeModel
@@ -204,7 +208,9 @@ Resources:
                   - dynamodb:ListTagsOfResource
                   - dynamodb:DescribeContinuousBackups
                   - dynamodb:UpdateContinuousBackups
-                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/pokesaigon-orders-uat'
+                Resource:
+                  - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/pokesaigon-orders-uat'
+                  - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/pokesaigon-recommendation-history-uat'
               - Sid: CognitoPoolAndApiProvisioning
                 Effect: Allow
                 Action:
@@ -341,4 +347,5 @@ Outputs:
     Value: !Sub 'https://${WebDistribution.DomainName}'
   FrontendDistributionId: {Value: !Ref WebDistribution}
   RuntimeRoleArn: {Value: !GetAtt RuntimeRole.Arn}
+  RecommendationHistoryTableName: {Value: 'pokesaigon-recommendation-history-uat'}
   CloudFormationExecutionRoleArn: {Value: !GetAtt CloudFormationExecutionRole.Arn}

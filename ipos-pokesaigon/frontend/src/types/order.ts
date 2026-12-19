@@ -29,7 +29,7 @@ export interface Order {
 }
 
 export interface CreateOrderRequest {
-	tableNumber: string;
+	tableNumber?: string;
 	customerPhone: string;
 	items: Array<{
 		base: string;

@@ -6,10 +6,11 @@ const VALID_STATUSES: OrderStatus[] = ["PENDING", "PREPARING", "READY", "CANCELL
 export function validateCreateOrder(body: unknown): string | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return "Request body is required";
   const req = body as Record<string, unknown>;
-  if (typeof req.tableNumber !== "string" || !req.tableNumber.trim() || req.tableNumber.length > 40) {
-    return "tableNumber must be a non-empty string of at most 40 characters";
+  if (req.tableNumber !== undefined &&
+    (typeof req.tableNumber !== "string" || req.tableNumber.length > 40)) {
+    return "tableNumber must be a string of at most 40 characters";
   }
-  if (typeof req.customerPhone !== "string" || req.customerPhone.length > 30) {
+  if (typeof req.customerPhone !== "string" || !req.customerPhone.trim() || req.customerPhone.length > 30) {
     return "customerPhone must be a string of at most 30 characters";
   }
   const digits = req.customerPhone.replace(/\D/g, "");

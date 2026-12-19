@@ -13,11 +13,28 @@ import type {
 	APIGatewayProxyResultV2,
 } from "aws-lambda";
 
-const PORT = process.env.PORT || 5681;
+const PORT = Number(process.env.PORT || 5681);
+const LOCAL_DEMO_MODE =
+	process.env.LOCAL_DEMO_MODE === "true" &&
+	!process.env.AWS_LAMBDA_FUNCTION_NAME;
+const LOCAL_DEMO_AUTH =
+	LOCAL_DEMO_MODE && process.env.LOCAL_DEMO_AUTH === "true";
+const LOCAL_CUSTOMER_TOKEN = "local-demo-customer";
+const LOCAL_STAFF_TOKEN = "local-demo-staff";
+
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+	throw new Error(`Invalid local server port: ${process.env.PORT}`);
+}
 
 const server = http.createServer(async (req, res) => {
 	const parsedUrl = url.parse(req.url || "/", true);
 	const pathname = parsedUrl.pathname || "/";
+	const hasLocalCustomerToken =
+		LOCAL_DEMO_AUTH &&
+		req.headers.authorization === `Bearer ${LOCAL_CUSTOMER_TOKEN}`;
+	const hasLocalStaffToken =
+		LOCAL_DEMO_AUTH &&
+		req.headers.authorization === `Bearer ${LOCAL_STAFF_TOKEN}`;
 
 	// Read request body
 	let body = "";
@@ -89,6 +106,29 @@ const server = http.createServer(async (req, res) => {
 					sourceIp: req.socket.remoteAddress || "127.0.0.1",
 					userAgent: req.headers["user-agent"] || "",
 				},
+				...(hasLocalCustomerToken || hasLocalStaffToken
+					? {
+							authorizer: {
+								jwt: {
+									claims: {
+										token_use: "access",
+										client_id: hasLocalCustomerToken
+											? process.env.CUSTOMER_COGNITO_CLIENT_ID ||
+												"local-customer-client"
+											: process.env.COGNITO_CLIENT_ID ||
+												"local-staff-client",
+										sub: hasLocalCustomerToken
+											? "local-demo-customer"
+											: "local-demo-staff",
+										...(hasLocalStaffToken
+											? { "cognito:groups": ["KITCHEN", "CASHIER", "MANAGER"] }
+											: {}),
+									},
+									scopes: [],
+								},
+							},
+					  }
+					: {}),
 			},
 			body: body || undefined,
 			pathParameters: undefined,
@@ -135,9 +175,19 @@ const server = http.createServer(async (req, res) => {
 	});
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, "127.0.0.1", () => {
+	if (LOCAL_DEMO_AUTH) {
+		process.env.COGNITO_CLIENT_ID ||= "local-staff-client";
+		process.env.CUSTOMER_COGNITO_CLIENT_ID ||= "local-customer-client";
+	}
 	console.log(`\n🚀 iPOS Pokesaigon local server running`);
-	console.log(`   http://localhost:${PORT}`);
+	console.log(`   http://127.0.0.1:${PORT}`);
+	if (LOCAL_DEMO_MODE) {
+		console.log("Local demo mode: in-memory orders; AWS services are disabled.");
+	}
+	if (LOCAL_DEMO_AUTH) {
+		console.log("Local demo auth: synthetic test claims are accepted only by this loopback server.");
+	}
 	console.log(`\n📖 Swagger UI:  http://localhost:${PORT}/docs`);
 	// console.log(`   OpenAPI JSON: http://localhost:${PORT}/docs/openapi.json`);
 	console.log(

@@ -25,9 +25,11 @@ export default function KnowledgePage() {
     </form>
     {error&&<p className="alert alert-error" role="alert">{error}</p>}
     {result&&<section className="card" aria-live="polite">
-      <h2>Trả lời</h2>
+      <h2>{result.engine==="github-copilot-cli-grounded" ? "GitHub Copilot AI trả lời" : "Trả lời"}</h2>
       <p style={{whiteSpace:"pre-wrap"}}>{result.answer}</p>
-      <p className="text-sm text-muted" style={{marginTop:12}}>Nguồn trả lời: {result.engine}</p>
+      <p className="text-sm text-muted" style={{marginTop:12}}>
+        Nguồn trả lời: {result.engine==="github-copilot-cli-grounded" ? "GitHub Copilot AI (đối chiếu nguồn)" : result.engine}
+      </p>
       <h3 style={{marginTop:16}}>Minh chứng nguồn</h3>
       {result.evidence.length===0 ? <p>Không có nguồn đủ tin cậy.</p>:
       <ul style={{paddingLeft:22}}>{result.evidence.map(e=><li key={e.sourceId} style={{marginTop:10}}>

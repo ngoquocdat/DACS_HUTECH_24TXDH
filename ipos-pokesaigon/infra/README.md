@@ -2,6 +2,18 @@
 
 Current serverless design: private S3 + CloudFront frontend, separate Cognito User Pools for staff email/password and customer phone/SMS OTP, API Gateway HTTP API JWT authorizers, Lambda (Node.js 24), DynamoDB on-demand, optional SNS and Bedrock Nova Lite inference.
 
+Successful Bedrock recommendations are stored by Lambda in the retained
+`pokesaigon-recommendation-history-${Environment}` DynamoDB table, partitioned by the verified Cognito `sub`.
+For customer sessions, Lambda retrieves the verified phone attribute from Cognito UserInfo and stores it on
+each history record. The authenticated `GET /recommendations/history` endpoint returns the 10 newest entries
+for that account.
+The browser does not persist this history. Local demo tokens and local Copilot recommendations are not accepted
+for AWS history; use the deployed AWS API with a real Cognito session.
+
+For a local Vite page backed by UAT, set `VITE_API_BASE_URL` to the deployed `ApiUrl` and configure the real
+staff/customer Cognito client and domain values. Leave `VITE_LOCAL_AUTH_BYPASS` unset and do not start the
+local demo backend; sign in through Cognito so history is written under the verified account.
+
 **Do not follow older examples with static AWS keys or public unauthenticated APIs.** No AWS access keys, tokens, `aws configure` secrets or account details should be committed.
 
 ## Templates
@@ -36,4 +48,34 @@ See `docs/defense/FINAL-STAGE-STATUS-2026-12-11.md` for the exact completion cri
 
 ### Local frontend/backend
 
-`frontend/.env.example` and `backend/.env.example` provide configuration names. The Lambda handler rejects requests without verified JWT authorizer context, including bare requests to the local server; a local OpenAPI UI is **not** proof of a functioning authenticated local environment. Use a real Cognito staging setup or explicit isolated test fixtures. Never disable backend RBAC to make an unauthenticated public demo appear functional.
+The customer/staff login mock is an explicit local test fixture; it does not call Cognito or send SMS. It is enabled only by `VITE_LOCAL_AUTH_BYPASS=true` in Vite development on `localhost`. The frontend then targets `http://localhost:5681`, not the configured remote API.
+
+Run the backend from its directory with these PowerShell environment variables:
+
+```powershell
+$env:LOCAL_DEMO_MODE = "true"
+$env:LOCAL_DEMO_AUTH = "true"
+$env:COGNITO_CLIENT_ID = "local-staff-client"
+$env:CUSTOMER_COGNITO_CLIENT_ID = "local-customer-client"
+$env:LOCAL_COPILOT_RECOMMENDATIONS = "true"
+$env:CORS_ORIGIN = "http://localhost:5173"
+npm run dev
+```
+
+Run the frontend from its directory with:
+
+```powershell
+$env:VITE_LOCAL_AUTH_BYPASS = "true"
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+With `LOCAL_COPILOT_RECOMMENDATIONS=true`, local food recommendations and grounded knowledge answers use the
+signed-in GitHub Copilot CLI. Local recommendation results are for demonstration only; they are not saved to
+AWS history. The CLI runs
+from the system temp directory with custom instructions and tools disabled. Knowledge
+answers are limited to retrieved restaurant evidence, retain citations, and abstain on
+unsupported allergen questions. If Copilot is unavailable or not signed in, the endpoint
+reports that explicitly rather than presenting a rule-based fallback as an AI response.
+This integration runs only in local demo mode.
+
+The local server binds to loopback, creates only an in-memory order store, and skips SNS; data is lost when it restarts. Fake customer/staff tokens are accepted only by this local server when both local flags are set. The Lambda handler still requires API Gateway-verified Cognito claims and continues to enforce RBAC. Never enable these flags in a deployed environment or use this fixture as production authentication.

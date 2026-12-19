@@ -14,7 +14,9 @@ export default function OrderCard({ order, actions }: Props) {
 		<div className='order-card' style={{ borderLeftColor: statusColor }}>
 			<div className='order-card-header'>
 				<div>
-					<div className='order-table'>Bàn {order.tableNumber}</div>
+					<div className='order-table'>
+						{order.tableNumber ? `Bàn ${order.tableNumber}` : "Không chọn bàn"}
+					</div>
 					<div className='order-id'>{order.orderId}</div>
 				</div>
 				<span

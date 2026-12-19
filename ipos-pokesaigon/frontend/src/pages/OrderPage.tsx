@@ -83,10 +83,7 @@ export default function OrderPage() {
 	const canNext = () => {
 		switch (step) {
 			case 0:
-				return (
-					form.tableNumber.trim() !== "" &&
-					/^\d{9,11}$/.test(form.customerPhone.replace(/\D/g, ""))
-				);
+				return /^\d{9,11}$/.test(form.customerPhone.replace(/\D/g, ""));
 			case 1:
 				return form.base !== "";
 			case 2:
@@ -172,7 +169,7 @@ export default function OrderPage() {
 					<>
 						<h2>Thông tin khách hàng</h2>
 						<div className='form-group'>
-							<label>Số bàn *</label>
+							<label>Số bàn (không bắt buộc)</label>
 							<input
 								type='text'
 								placeholder='VD: A01, B02'
@@ -187,13 +184,14 @@ export default function OrderPage() {
 							<input
 								type='tel'
 								placeholder='VD: 0901234567'
+								required
 								value={form.customerPhone}
 								onChange={(e) =>
 									setForm((f) => ({ ...f, customerPhone: e.target.value }))
 								}
 							/>
 							<p className='text-sm text-muted' style={{ marginTop: 4 }}>
-								Dùng để thông báo trạng thái order
+								Dùng để thông báo trạng thái đơn hàng và món ăn của khách hàng
 							</p>
 						</div>
 					</>
@@ -325,7 +323,7 @@ export default function OrderPage() {
 
 						<div className='summary-row'>
 							<span>Bàn</span>
-							<strong>{form.tableNumber}</strong>
+							<strong>{form.tableNumber || "Không cung cấp"}</strong>
 						</div>
 						<div className='summary-row'>
 							<span>SĐT</span>

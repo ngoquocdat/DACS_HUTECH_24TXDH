@@ -14,8 +14,40 @@ export const openApiSpec = {
 			description: "Local dev server",
 		},
 	],
-	tags: [{ name: "Orders", description: "Order management" }],
+	tags: [
+		{ name: "Orders", description: "Order management" },
+		{ name: "Recommendations", description: "AI recommendations and history" },
+	],
 	paths: {
+		"/recommendations/history": {
+			get: {
+				tags: ["Recommendations"],
+				summary: "Get the signed-in user's recent AI recommendations",
+				description:
+					"Returns up to 10 recent Bedrock recommendations, partitioned by the verified Cognito subject.",
+				responses: {
+					"200": {
+						description: "Recent AI recommendation history",
+						content: {
+							"application/json": {
+								schema: {
+									type: "object",
+									properties: {
+										items: {
+											type: "array",
+											maxItems: 10,
+											items: { $ref: "#/components/schemas/RecommendationHistoryItem" },
+										},
+									},
+								},
+							},
+						},
+					},
+					"401": { description: "Valid Cognito access token required" },
+					"503": { description: "AWS DynamoDB history storage is unavailable" },
+				},
+			},
+		},
 		"/orders": {
 			post: {
 				tags: ["Orders"],
@@ -225,6 +257,23 @@ export const openApiSpec = {
 			},
 		},
 		schemas: {
+			RecommendationHistoryItem: {
+				type: "object",
+				required: ["id", "createdAt", "prompt", "maxBudgetVnd", "engine", "explanation"],
+				properties: {
+					id: { type: "string" },
+					createdAt: { type: "string", format: "date-time" },
+					prompt: { type: "string" },
+					maxBudgetVnd: { type: "integer" },
+					customerPhone: { type: "string", nullable: true },
+					protein: { type: "string", nullable: true },
+					avoidSpicy: { type: "boolean" },
+					engine: { type: "string", enum: ["bedrock-nova-lite"] },
+					explanation: { type: "string" },
+					choice: { type: "object", nullable: true },
+					usage: { type: "object", nullable: true },
+				},
+			},
 			OrderStatus: {
 				type: "string",
 				enum: ["PENDING", "PREPARING", "READY", "PAID", "CANCELLED"],
@@ -278,7 +327,7 @@ export const openApiSpec = {
 			},
 			CreateOrderRequest: {
 				type: "object",
-				required: ["tableNumber", "customerPhone", "items"],
+				required: ["customerPhone", "items"],
 				properties: {
 					tableNumber: { type: "string", example: "A01" },
 					customerPhone: {

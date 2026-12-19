@@ -1,7 +1,12 @@
 import { SlidersHorizontal, Sparkles, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import Nav from "../components/Nav";
-import { getCandidates, getAiRecommendation, type AiRecommendation, type MenuCandidate } from "../services/orderApi";
+import {
+  getCandidates,
+  getAiRecommendation,
+  type AiRecommendation,
+  type MenuCandidate,
+} from "../services/orderApi";
 import { formatPrice, POKE_MENU } from "../constants/menu";
 import "./RecommendationPage.css";
 
@@ -29,6 +34,7 @@ export default function RecommendationPage() {
   const [prompt, setPrompt] = useState("Ưu tiên quinoa và cá hồi, không cay.");
   const [aiResult,setAiResult] = useState<AiRecommendation|null>(null);
   const [error, setError] = useState("");
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setLoadingAction("rules");
@@ -81,10 +87,12 @@ export default function RecommendationPage() {
     </form>
     {error && <div className="alert alert-error" role="alert">{error}</div>}
     {aiResult && <article className="card" aria-live="polite">
-      <h2>Kết quả gợi ý</h2>
+      <h2>Thực đơn đề xuất bởi AI</h2>
       <p className="text-sm text-muted">
         {!aiResult.choice
           ? "Không có món nào thỏa ngân sách và các bộ lọc đã chọn."
+          : aiResult.engine==="github-copilot-cli"
+            ? "Câu trả lời đề xuất chọn món ăn và giá được xác thực từ thực đơn nhà hàng bằng AI"
           : aiResult.engine==="bedrock-nova-lite"
             ? "Nova Lite đã chọn từ các món hợp lệ; backend xác nhận giá và tùy chọn."
             : "AI chưa trả lời; món bên dưới là phương án dự phòng theo quy tắc, không phải gợi ý do AI chọn."}

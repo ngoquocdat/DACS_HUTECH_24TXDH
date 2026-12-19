@@ -2,10 +2,23 @@
 // Session storage deliberately avoids persistent tokens across browser restarts.
 // Backend decisions ALWAYS rely on API Gateway verified JWT claims, never this UI.
 const PREFIX = "thesis-auth-";
+const LOCAL_CUSTOMER_TOKEN = "local-demo-customer";
+const LOCAL_STAFF_TOKEN = "local-demo-staff";
 const encoder = new TextEncoder();
 export type AuthProvider = "staff" | "customer";
 
 function callbackUrl() { return window.location.origin + "/auth/callback"; }
+function localAuthBypassEnabled(): boolean {
+  return import.meta.env.DEV
+    && window.location.hostname === "localhost"
+    && import.meta.env.VITE_LOCAL_AUTH_BYPASS === "true";
+}
+export function isLocalCustomerBypassEnabled(): boolean {
+  return localAuthBypassEnabled();
+}
+export function isLocalStaffBypassEnabled(): boolean {
+  return localAuthBypassEnabled();
+}
 function configuredValues(provider: AuthProvider) {
   const domain = provider === "customer"
     ? import.meta.env.VITE_COGNITO_CUSTOMER_DOMAIN
@@ -18,7 +31,8 @@ function configuredValues(provider: AuthProvider) {
     : null;
 }
 export function isLoginConfigured(provider: AuthProvider): boolean {
-  return configuredValues(provider) !== null;
+  return configuredValues(provider) !== null
+    || localAuthBypassEnabled();
 }
 function config(provider: AuthProvider) {
   const values = configuredValues(provider);
@@ -38,10 +52,43 @@ function activeProvider(): AuthProvider | null {
   const provider = sessionStorage.getItem(PREFIX + "provider");
   return provider === "staff" || provider === "customer" ? provider : null;
 }
+function isLocalSession(): boolean {
+  const provider = activeProvider();
+  const token = sessionStorage.getItem(PREFIX + "access-token");
+  return localAuthBypassEnabled()
+    && ((provider === "customer" && token === LOCAL_CUSTOMER_TOKEN)
+      || (provider === "staff" && token === LOCAL_STAFF_TOKEN));
+}
 export function safeNextPath(path: string | null): string {
   return path?.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\") ? path : "/order";
 }
 export async function login(next?: string, provider: AuthProvider = "staff", loginHint?: string) {
+  if (localAuthBypassEnabled()) {
+    if (!loginHint?.trim()) throw new Error("Enter an account identifier to use local login.");
+    const digits = loginHint.replace(/\D/g, "");
+    const localPhone = digits.startsWith("84") && digits.length === 11
+      ? `0${digits.slice(2)}`
+      : digits;
+    const destination = safeNextPath(next ?? "/order");
+    sessionStorage.removeItem(PREFIX + "access-token");
+    sessionStorage.setItem(PREFIX + "provider", provider);
+    sessionStorage.setItem(
+      PREFIX + "access-token",
+      provider === "customer" ? LOCAL_CUSTOMER_TOKEN : LOCAL_STAFF_TOKEN,
+    );
+    if (provider === "customer") {
+      sessionStorage.setItem(PREFIX + "customer-phone", localPhone);
+    } else {
+      sessionStorage.removeItem(PREFIX + "customer-phone");
+    }
+    sessionStorage.setItem(PREFIX + "next", destination);
+    window.location.assign(
+      provider === "staff" && destination === "/order"
+        ? authenticatedLandingPath()
+        : destination,
+    );
+    return;
+  }
   const c = config(provider);
   const verifier = randomString();
   const state = randomString();
@@ -103,6 +150,17 @@ function claims(): Claims | null {
   const token = sessionStorage.getItem(PREFIX + "access-token");
   const provider = activeProvider();
   if (!token || !provider) return null;
+  if (isLocalSession()) {
+    return {
+      sub: provider === "customer" ? "local-demo-customer" : "local-demo-staff",
+      token_use: "access",
+      client_id: provider === "customer" ? "local-customer-client" : "local-staff-client",
+      ...(provider === "staff"
+        ? { "cognito:groups": ["KITCHEN", "CASHIER", "MANAGER"] }
+        : {}),
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    };
+  }
   try {
     const c = config(provider);
     const payload = token.split(".")[1];
@@ -148,6 +206,16 @@ export function authenticatedLandingPath(): string {
   return "/order";
 }
 export function logout() {
+  if (isLocalSession()) {
+    sessionStorage.removeItem(PREFIX + "access-token");
+    sessionStorage.removeItem(PREFIX + "provider");
+    sessionStorage.removeItem(PREFIX + "customer-phone");
+    sessionStorage.removeItem(PREFIX + "state");
+    sessionStorage.removeItem(PREFIX + "verifier");
+    sessionStorage.removeItem(PREFIX + "next");
+    window.location.assign("/login");
+    return;
+  }
   const provider = activeProvider() ?? "staff";
   const c = config(provider);
   sessionStorage.removeItem(PREFIX + "access-token");
