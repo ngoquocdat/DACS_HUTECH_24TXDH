@@ -54,13 +54,15 @@ export const handler = async (
 	event: APIGatewayProxyEventV2,
 ): Promise<APIGatewayProxyResultV2> => {
 	const method = event.requestContext.http.method;
-	const path = event.rawPath ?? "/";
+  const requestPath = event.rawPath ?? "/";
+  const customerApiRoute = requestPath === "/customer" || requestPath.startsWith("/customer/");
+  const path = customerApiRoute ? requestPath.slice("/customer".length) || "/" : requestPath;
 
 	// Log every incoming request (visible in CloudWatch)
 	console.log(
 		JSON.stringify({
 			method,
-			path,
+			path: requestPath,
 			query: event.queryStringParameters,
 			pathParams: event.pathParameters,
 		}),
@@ -75,6 +77,12 @@ export const handler = async (
   // verified authorizer context too; never trust a user-supplied role header.
   const principal = principalFromVerifiedGatewayEvent(event);
   if (!principal) return err(401, "UNAUTHORIZED", "Valid Cognito access token required");
+  if (customerApiRoute && principal.authProvider !== "customer") {
+    return err(403, "FORBIDDEN", "Customer Cognito session required");
+  }
+  if (!customerApiRoute && principal.authProvider === "customer") {
+    return err(403, "FORBIDDEN", "Customer API route prefix required");
+  }
 
   if (event.body && event.body.length > 5000) return err(413, "PAYLOAD_TOO_LARGE", "Request too large");
   // Parse path segments, e.g. /orders/ORD-123/status → ['orders', 'ORD-123', 'status']

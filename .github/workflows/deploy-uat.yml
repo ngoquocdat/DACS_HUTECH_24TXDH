@@ -101,7 +101,13 @@ jobs:
             "aws","cloudformation","describe-stacks","--stack-name","thesis-pokesaigon-uat",
             "--query","Stacks[0].Outputs","--output","json"],text=True))
           d={x["OutputKey"]:x["OutputValue"] for x in data}
-          for key,out in {"ApiUrl":"api","CognitoClientId":"client","CognitoHostedUiBaseUrl":"domain"}.items():
+          for key,out in {
+            "ApiUrl":"api",
+            "CognitoClientId":"client",
+            "CognitoHostedUiBaseUrl":"domain",
+            "CustomerCognitoClientId":"customer_client",
+            "CustomerCognitoHostedUiBaseUrl":"customer_domain",
+          }.items():
             if not d.get(key): raise SystemExit("Missing app output "+key)
             print(out+"="+d[key])
           PY
@@ -111,6 +117,8 @@ jobs:
           VITE_API_BASE_URL: ${{ steps.app.outputs.api }}
           VITE_COGNITO_CLIENT_ID: ${{ steps.app.outputs.client }}
           VITE_COGNITO_DOMAIN: ${{ steps.app.outputs.domain }}
+          VITE_COGNITO_CUSTOMER_CLIENT_ID: ${{ steps.app.outputs.customer_client }}
+          VITE_COGNITO_CUSTOMER_DOMAIN: ${{ steps.app.outputs.customer_domain }}
         run: npm run build
       - name: Upload private frontend and invalidate CloudFront
         env:
@@ -127,4 +135,4 @@ jobs:
           echo "### Thesis UAT deployment" >> "$GITHUB_STEP_SUMMARY"
           echo "Frontend: $ORIGIN" >> "$GITHUB_STEP_SUMMARY"
           echo "API: $API" >> "$GITHUB_STEP_SUMMARY"
-          echo "Run customer / staff OAuth and permissions smoke tests before release." >> "$GITHUB_STEP_SUMMARY"
+          echo "Run customer SMS OTP and staff email OAuth smoke tests before release." >> "$GITHUB_STEP_SUMMARY"

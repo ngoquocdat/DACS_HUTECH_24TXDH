@@ -30,6 +30,7 @@ Globals:
         CORS_ORIGIN: !Ref CorsOrigin
         SNS_NEW_ORDER_TOPIC_ARN: !Ref SnsTopicArn
         COGNITO_CLIENT_ID: !Ref CognitoAppClient
+        CUSTOMER_COGNITO_CLIENT_ID: !Ref CustomerCognitoAppClient
 Resources:
   CognitoUserPool:
     Type: AWS::Cognito::UserPool
@@ -63,7 +64,9 @@ Resources:
         - !If [IsProduction, !Ref 'AWS::NoValue', 'http://localhost:5173/auth/callback']
       LogoutURLs:
         - !Ref CorsOrigin
+        - !Sub '${CorsOrigin}/login'
         - !If [IsProduction, !Ref 'AWS::NoValue', 'http://localhost:5173']
+        - !If [IsProduction, !Ref 'AWS::NoValue', 'http://localhost:5173/login']
       ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
       AccessTokenValidity: 60
       TokenValidityUnits:
@@ -73,6 +76,72 @@ Resources:
     Properties:
       Domain: !Sub 'thesis-pokesaigon-${Environment}-${AWS::AccountId}'
       UserPoolId: !Ref CognitoUserPool
+  CustomerCognitoSmsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'pokesaigon-customers-${Environment}-cognito-sms'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cognito-idp.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Sub 'pokesaigon-customers-${Environment}-${AWS::AccountId}'
+      Policies:
+        - PolicyName: CognitoCustomerSmsPublish
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: '*'
+  CustomerCognitoUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub 'pokesaigon-customers-${Environment}'
+      UserPoolTier: ESSENTIALS
+      UsernameAttributes: [phone_number]
+      AutoVerifiedAttributes: [phone_number]
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+      Policies:
+        SignInPolicy:
+          AllowedFirstAuthFactors: [SMS_OTP]
+      SmsAuthenticationMessage: 'Ma dang nhap iPOS cua ban la {####}. Khong chia se ma nay.'
+      SmsConfiguration:
+        ExternalId: !Sub 'pokesaigon-customers-${Environment}-${AWS::AccountId}'
+        SnsCallerArn: !GetAtt CustomerCognitoSmsRole.Arn
+        SnsRegion: !Ref AWS::Region
+  CustomerCognitoAppClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub 'pokesaigon-customers-web-${Environment}'
+      UserPoolId: !Ref CustomerCognitoUserPool
+      GenerateSecret: false
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, phone, profile]
+      AllowedOAuthFlowsUserPoolClient: true
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs:
+        - !Sub '${CorsOrigin}/auth/callback'
+        - !If [IsProduction, !Ref 'AWS::NoValue', 'http://localhost:5173/auth/callback']
+      LogoutURLs:
+        - !Ref CorsOrigin
+        - !Sub '${CorsOrigin}/login'
+        - !If [IsProduction, !Ref 'AWS::NoValue', 'http://localhost:5173']
+        - !If [IsProduction, !Ref 'AWS::NoValue', 'http://localhost:5173/login']
+      ExplicitAuthFlows: [ALLOW_USER_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      AccessTokenValidity: 60
+      TokenValidityUnits:
+        AccessToken: minutes
+  CustomerCognitoUserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub 'thesis-pokesaigon-customer-${Environment}-${AWS::AccountId}'
+      UserPoolId: !Ref CustomerCognitoUserPool
   KitchenGroup:
     Type: AWS::Cognito::UserPoolGroup
     Properties:
@@ -112,7 +181,7 @@ Resources:
       FunctionName: !Sub 'pokesaigon-api-${Environment}'
       CodeUri: ../backend/
       Handler: dist/handler.handler
-      Description: JWT-protected orders API - UAT or Production
+      Description: Cognito JWT-protected customer and staff API - UAT or Production
       Role: !Ref RuntimeRoleArn
       Events:
         CorsPreflight:
@@ -129,6 +198,14 @@ Resources:
             Path: /{proxy+}
             Method: ANY
             ApiId: !Ref OrdersApi
+        CustomerApiProxy:
+          Type: HttpApi
+          Properties:
+            Path: /customer/{proxy+}
+            Method: ANY
+            ApiId: !Ref OrdersApi
+            Auth:
+              Authorizer: CustomerCognitoJwtAuthorizer
         ApiRoot:
           Type: HttpApi
           Properties:
@@ -176,6 +253,11 @@ Resources:
             JwtConfiguration:
               issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPool}"
               audience: [!Ref CognitoAppClient]
+          CustomerCognitoJwtAuthorizer:
+            IdentitySource: "$request.header.Authorization"
+            JwtConfiguration:
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CustomerCognitoUserPool}"
+              audience: [!Ref CustomerCognitoAppClient]
       CorsConfiguration:
         AllowOrigins:
           - !Ref CorsOrigin
@@ -192,6 +274,14 @@ Outputs:
     Value: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPool}"
   CognitoHostedUiBaseUrl:
     Value: !Sub "https://${CognitoUserPoolDomain}.auth.${AWS::Region}.amazoncognito.com"
+  CustomerCognitoUserPoolId:
+    Value: !Ref CustomerCognitoUserPool
+  CustomerCognitoClientId:
+    Value: !Ref CustomerCognitoAppClient
+  CustomerCognitoIssuer:
+    Value: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CustomerCognitoUserPool}"
+  CustomerCognitoHostedUiBaseUrl:
+    Value: !Sub "https://${CustomerCognitoUserPoolDomain}.auth.${AWS::Region}.amazoncognito.com"
   ApiUrl:
     Value: !Sub 'https://${OrdersApi}.execute-api.${AWS::Region}.amazonaws.com'
   OrdersTableName:

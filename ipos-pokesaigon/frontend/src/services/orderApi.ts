@@ -4,7 +4,7 @@ import type {	CreateOrderRequest,
 	ListOrdersResponse,
 	OrderStatus,
 } from "../types/order";
-import { accessToken } from "../auth/cognito";
+import { accessToken, isCustomerSession } from "../auth/cognito";
 
 // Vite exposes env vars via import.meta.env.VITE_*
 // Set VITE_API_BASE_URL in frontend/.env (copy from .env.example)
@@ -15,7 +15,8 @@ const BASE_URL =
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
 	const token = accessToken();
   if (!token) throw new Error("Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.");
-  const response = await fetch(`${BASE_URL}${path}`, {
+  const apiPath = isCustomerSession() ? `/customer${path}` : path;
+  const response = await fetch(`${BASE_URL}${apiPath}`, {
     ...init,
     headers: { ...init?.headers, "Content-Type": "application/json", ...(token ? {Authorization: `Bearer ${token}`} : {}) },
   });

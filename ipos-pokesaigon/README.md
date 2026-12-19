@@ -26,11 +26,14 @@ serverless architecture.
 
 ## Features
 
-| Page    | Path       | Description                                                   |
-| ------- | ---------- | ------------------------------------------------------------- |
-| Order   | `/order`   | Customer/staff creates a poke bowl order (multi-step wizard)  |
-| Kitchen | `/kitchen` | Kitchen views and updates order status, auto-refresh every 8s |
-| Cashier | `/cashier` | Cashier searches orders and confirms payment                  |
+| Page              | Path              | Description                                                     |
+| ----------------- | ----------------- | --------------------------------------------------------------- |
+| Login choice      | `/login`          | Select customer or staff sign-in                                |
+| Customer login    | `/login/customer` | Phone number and Cognito SMS OTP                                |
+| Staff login       | `/login/staff`    | Staff email sign-in through the existing Cognito pool           |
+| Order             | `/order`          | Customer/staff creates a poke bowl order (multi-step wizard)    |
+| Kitchen           | `/kitchen`        | Kitchen views and updates order status, auto-refresh every 8s   |
+| Cashier           | `/cashier`        | Cashier searches orders and confirms payment                    |
 
 ## Order status flow
 
@@ -380,11 +383,17 @@ cd ../frontend
 cp .env.example .env
 ```
 
-Open `frontend/.env` and set the API URL from Part 3:
+Open `frontend/.env` and set the API URL and Cognito values from the CloudFormation outputs:
 
 ```ini
 VITE_API_BASE_URL=https://xxxxxxxxxx.execute-api.ap-southeast-1.amazonaws.com
+VITE_COGNITO_CLIENT_ID=<staff app client ID>
+VITE_COGNITO_DOMAIN=https://<staff domain>.auth.<region>.amazoncognito.com
+VITE_COGNITO_CUSTOMER_CLIENT_ID=<customer app client ID>
+VITE_COGNITO_CUSTOMER_DOMAIN=https://<customer domain>.auth.<region>.amazoncognito.com
 ```
+
+Customer login uses passwordless SMS OTP through Cognito and Amazon SNS; SMS delivery can incur AWS charges.
 
 ### 4.2 — Install dependencies
 

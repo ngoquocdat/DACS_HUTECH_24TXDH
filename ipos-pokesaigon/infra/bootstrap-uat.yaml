@@ -242,6 +242,27 @@ Resources:
                 Condition:
                   StringEquals:
                     iam:PassedToService: lambda.amazonaws.com
+              - Sid: UatCustomerCognitoSmsRole
+                Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:DeleteRole
+                  - iam:GetRole
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:PutRolePolicy
+                  - iam:DeleteRolePolicy
+                  - iam:GetRolePolicy
+                  - iam:ListRolePolicies
+                Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/pokesaigon-customers-uat-cognito-sms'
+              - Sid: PassOnlyUatCustomerCognitoSmsRole
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/pokesaigon-customers-uat-cognito-sms'
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: cognito-idp.amazonaws.com
   DeployRolePolicy:
     Type: AWS::IAM::Policy
     Properties:

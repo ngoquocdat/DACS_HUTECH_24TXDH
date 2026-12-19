@@ -4,6 +4,7 @@ import { formatPrice } from "../constants/menu";
 import { createOrder, getMenu } from "../services/orderApi";
 import { EMPTY_MENU, toDisplayMenu } from "../services/menuAdapter";
 import type { CreateOrderRequest } from "../types/order";
+import { customerPhone } from "../auth/cognito";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -47,16 +48,16 @@ export default function OrderPage() {
     return ()=>{active=false;};
   },[retry]);
 	const [step, setStep] = useState(0);
-	const [form, setForm] = useState<FormState>({
+	const [form, setForm] = useState<FormState>(() => ({
 		tableNumber: "",
-		customerPhone: "",
+		customerPhone: customerPhone() ?? "",
 		base: "",
 		protein: "",
 		toppings: [],
 		sauce: "",
 		drink: "",
 		note: "",
-	});
+	}));
 	const [submitted, setSubmitted] = useState<{
 		orderId: string;
 		status: string;
@@ -148,7 +149,7 @@ export default function OrderPage() {
 	const handleNewOrder = () => {
 		setForm({
 			tableNumber: "",
-			customerPhone: "",
+			customerPhone: customerPhone() ?? "",
 			base: "",
 			protein: "",
 			toppings: [],

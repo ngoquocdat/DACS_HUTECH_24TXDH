@@ -4,15 +4,18 @@ const { can, principalFromVerifiedGatewayEvent } = require("../dist/auth/princip
 const { handler } = require("../dist/handler");
 
 const previous = process.env.COGNITO_CLIENT_ID;
+const previousCustomer = process.env.CUSTOMER_COGNITO_CLIENT_ID;
 process.env.COGNITO_CLIENT_ID = "uat-public-client";
+process.env.CUSTOMER_COGNITO_CLIENT_ID = "customer-public-client";
 
-function event({ method = "GET", path = "/orders", groups, sub = "user-1", tokenUse = "access", clientId = "uat-public-client" } = {}) {
+function event({ method = "GET", path = "/orders", groups, sub = "user-1", tokenUse = "access", clientId = "uat-public-client", body } = {}) {
   const claims = {
     sub, token_use: tokenUse, client_id: clientId,
     ...(groups === undefined ? {} : { "cognito:groups": groups }),
   };
   return {
     rawPath: path,
+    body,
     requestContext: {
       http: { method, path },
       authorizer: { jwt: { claims, scopes: [] } },
@@ -40,6 +43,52 @@ test("customer receives no staff privilege", () => {
   assert.equal(can(principal, "order:status"), false);
   assert.equal(can(principal, "order:payment"), false);
   assert.equal(can(principal, "order:list"), false);
+});
+test("customer pool identities cannot inherit staff groups", () => {
+  const principal = principalFromVerifiedGatewayEvent(event({
+    clientId: "customer-public-client",
+    groups: ["MANAGER", "KITCHEN"],
+  }));
+  assert.equal(principal.authProvider, "customer");
+  assert.deepEqual(principal.roles, ["CUSTOMER"]);
+  assert.equal(can(principal, "analytics:read"), false);
+});
+test("customer tokens must use the customer API route prefix", async () => {
+  const customerPath = event({ clientId: "customer-public-client", path: "/customer/menu" });
+  const staffPath = event({ clientId: "customer-public-client", path: "/menu" });
+  const staffTokenOnCustomerPath = event({ path: "/customer/menu" });
+  assert.equal((await handler(customerPath)).statusCode, 200);
+  assert.equal((await handler(staffPath)).statusCode, 403);
+  assert.equal((await handler(staffTokenOnCustomerPath)).statusCode, 403);
+});
+test("customer can create an order through the customer JWT route", async () => {
+  const service = require("../dist/services/orderService").orderService;
+  const original = service.createOrder;
+  const oldTopicArn = process.env.SNS_NEW_ORDER_TOPIC_ARN;
+  process.env.SNS_NEW_ORDER_TOPIC_ARN = "";
+  let ownerSub;
+  service.createOrder = async (_request, sub) => {
+    ownerSub = sub;
+    return { orderId: "ORD-CUSTOMER", tableNumber: "A1", totalAmount: 100, status: "PENDING" };
+  };
+  try {
+    const result = await handler(event({
+      method: "POST",
+      path: "/customer/orders",
+      clientId: "customer-public-client",
+      body: JSON.stringify({
+        tableNumber: "A1",
+        customerPhone: "+84912345678",
+        items: [{ base: "white_rice", protein: "salmon", sauce: "soy_sauce" }],
+      }),
+    }));
+    assert.equal(result.statusCode, 201);
+    assert.equal(ownerSub, "user-1");
+  } finally {
+    service.createOrder = original;
+    if (oldTopicArn === undefined) delete process.env.SNS_NEW_ORDER_TOPIC_ARN;
+    else process.env.SNS_NEW_ORDER_TOPIC_ARN = oldTopicArn;
+  }
 });
 test("kitchen cannot confirm payment", async () => {
   const e = event({ method: "PATCH", path: "/orders/ORD-1/payment", groups: ["KITCHEN"] });
@@ -102,6 +151,8 @@ test("legacy orders without ownerSub are staff only", async () => {
 test.after(() => {
   if (previous === undefined) delete process.env.COGNITO_CLIENT_ID;
   else process.env.COGNITO_CLIENT_ID = previous;
+  if (previousCustomer === undefined) delete process.env.CUSTOMER_COGNITO_CLIENT_ID;
+  else process.env.CUSTOMER_COGNITO_CLIENT_ID = previousCustomer;
 });
 
 test("supports Cognito groups serialized as JSON arrays", () => {

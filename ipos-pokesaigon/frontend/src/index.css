@@ -228,13 +228,29 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary)
 .login-panel h1 { font: 650 clamp(2.4rem,4vw,3.5rem)/1.15 'Segoe UI',system-ui,sans-serif; letter-spacing: -.05em; color: #164e3d; margin-bottom: 14px; }
 .login-panel p { color: var(--gray-600); line-height: 1.65; }
 .login-action { width: 100%; min-height: 50px; justify-content: space-between; margin: 30px 0 8px; padding-inline: 20px; text-decoration: none; }
-.login-action span { font-size: 1.3rem; }
 .login-action:focus-visible { outline: 3px solid #143f33; outline-offset: 4px; }
+.login-choice-list { display: grid; gap: 12px; margin-top: 30px; }
+.login-choice {
+  display: flex; align-items: center; gap: 14px; min-height: 86px; padding: 16px;
+  color: #193f31; text-decoration: none; border: 1px solid #dce5d8; border-radius: 14px;
+  background: #fff; transition: border-color .15s, background .15s, transform .15s;
+}
+.login-choice:hover { border-color: var(--primary); background: #f7fbf5; transform: translateY(-1px); }
+.login-choice-icon { display: grid; place-items: center; flex: 0 0 42px; height: 42px; border-radius: 12px; color: var(--primary-dark); background: #e8f2e7; }
+.login-choice-copy { display: grid; gap: 4px; flex: 1; }
+.login-choice-copy strong { font-size: 1rem; }
+.login-choice-copy span { color: var(--gray-600); font-size: .86rem; line-height: 1.45; }
+.login-back { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 24px; color: #35624e; font-size: .9rem; font-weight: 650; text-decoration: none; }
+.login-back:hover { color: var(--primary-dark); text-decoration: underline; }
+.login-form { margin-top: 24px; }
+.login-form .form-group { margin-bottom: 14px; }
+.login-form .login-action { margin-top: 10px; }
+.login-footnote { margin-top: 16px; font-size: .84rem; }
 @media (max-width: 700px) {
   .login-shell { grid-template-columns: 1fr; max-width: 480px; padding: 0 12px 8px; }
   .login-brandbar { min-height: 54px; margin-bottom: 12px; }
   .login-photo { min-height: clamp(190px,32svh,300px); }
-  .login-panel { padding: 32px 26px; }
+  .login-panel { padding: 28px 20px; }
   .login-wordmark { left: 26px; }
 }
 
