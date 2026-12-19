@@ -95,7 +95,7 @@ export default function KitchenPage() {
 						alignItems: "center",
 						marginBottom: 8,
 					}}>
-					<h1>Kitchen Board 🍳</h1>
+					<h1>Kitchen Board</h1>
 					<button className='btn btn-outline btn-sm' onClick={fetchOrders}>
 						↻ Làm mới
 					</button>
@@ -115,7 +115,7 @@ export default function KitchenPage() {
 				) : (
 					<>
 						{/* ─ PENDING ─ */}
-						<h2 style={{ color: "#f59e0b", marginBottom: 12 }}>
+						<h2 style={{ color: "#8c5a1e", marginBottom: 12 }}>
 							Chờ xác nhận ({pendingOrders.length})
 						</h2>
 						{pendingOrders.length === 0 ? (
@@ -158,7 +158,7 @@ export default function KitchenPage() {
 						)}
 
 						{/* ─ PREPARING ─ */}
-						<h2 style={{ color: "#3b82f6", marginBottom: 12 }}>
+						<h2 style={{ color: "#276754", marginBottom: 12 }}>
 							Đang làm ({preparingOrders.length})
 						</h2>
 						{preparingOrders.length === 0 ? (

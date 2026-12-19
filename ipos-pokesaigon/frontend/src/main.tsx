@@ -12,7 +12,7 @@ import "./index.css";
 
 function Protected({ roles, children }: { roles: UiRole[]; children: React.ReactNode }) {
   const location = useLocation();
-  if (!accessToken()) return <Navigate to={"/login?next=" + encodeURIComponent(location.pathname)} replace />;
+  if (!accessToken()) return <Navigate to={"/login?next=" + encodeURIComponent(location.pathname + location.search + location.hash)} replace />;
   if (!hasRole(roles)) return <div className="container"><h2>403 — Không đủ quyền truy cập</h2><a href="/order">Quay về đặt món</a></div>;
   return <>{children}</>;
 }
@@ -21,13 +21,22 @@ function Login() {
   const [error, setError] = useState("");
   const next = new URLSearchParams(location.search).get("next") || "/order";
   if (accessToken()) return <Navigate to={next.startsWith("/") && !next.startsWith("//") ? next : "/order"} replace />;
-  return <main className="container" style={{ maxWidth: 520, paddingTop: 60 }}>
-    <h1>🐟 iPOS Pokesaigon</h1>
-    <p>Đăng nhập bằng tài khoản Cognito để tiếp tục. Tài khoản nhân viên được Manager cấp quyền.</p>
-    <button type="button" onClick={() => { login(next).catch(e => setError(e instanceof Error ? e.message : "Login failed")); }}>
-      Đăng nhập / Đăng ký
-    </button>
-    {error && <p role="alert">{error}</p>}
+  return <main className="login-page">
+    <div className="login-shell">
+      <header className="login-brandbar"><strong>iPOS</strong><span>Pokesaigon</span></header>
+      <div className="login-photo">
+        <img src="/images/vegetable-bowl.jpg" alt="Bowl rau củ tươi nhiều màu sắc" />
+        <div className="login-wordmark"><span>Poke bowl</span></div>
+      </div>
+      <section className="login-panel" aria-labelledby="login-title">
+        <h1 id="login-title">Đăng nhập</h1>
+        <p>Đăng nhập bằng tài khoản iPOS để đặt món hoặc vào khu vực làm việc của bạn.</p>
+        <button className="btn btn-primary login-action" type="button" onClick={() => login(next).catch(() => setError("Chưa thể kết nối đăng nhập AWS Cognito. Vui lòng liên hệ quản lý để kiểm tra cấu hình."))}>
+          Đăng nhập / Đăng ký <span aria-hidden="true">→</span>
+        </button>
+        {error && <p role="alert" className="alert alert-error">{error}</p>}
+      </section>
+    </div>
   </main>;
 }
 function Callback() {

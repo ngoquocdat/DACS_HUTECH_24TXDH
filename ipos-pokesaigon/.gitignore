@@ -5,6 +5,7 @@
 # AWS credentials — NEVER commit these
 aws.config
 .env
+.env.local
 *.pem
 *.key
 credentials

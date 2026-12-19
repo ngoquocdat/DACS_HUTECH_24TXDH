@@ -70,12 +70,12 @@ export default function CashierPage() {
 		<>
 			<Nav />
 			<div className='page'>
-				<h1>Cashier 💳</h1>
-				<p className='subtitle'>Tìm order theo số bàn hoặc số điện thoại</p>
+				<h1>Quầy thu ngân</h1>
+				<p className='subtitle'>Tra cứu đơn theo số bàn hoặc số điện thoại để thanh toán.</p>
 
 				<form className='search-bar' onSubmit={handleSearch}>
 					<input
-						type='search'
+						type='search' aria-label='Số bàn hoặc số điện thoại'
 						placeholder='Nhập số bàn (VD: A01) hoặc SĐT (VD: 0901234567)'
 						value={query}
 						onChange={(e) => setQuery(e.target.value)}
@@ -117,7 +117,7 @@ export default function CashierPage() {
 													{payingId === order.orderId ? (
 														<span className='spinner' />
 													) : (
-														`💰 Thanh toán ${formatPrice(order.totalAmount)}`
+														`Thanh toán ${formatPrice(order.totalAmount)}`
 													)}
 												</button>
 											) : undefined
@@ -136,7 +136,7 @@ export default function CashierPage() {
 											{STATUS_LABELS[order.status] ?? order.status}
 										</strong>
 										{order.status !== "READY" && (
-											<span> · Kitchen chưa xong</span>
+											<span> · Bếp đang xử lý</span>
 										)}
 									</div>
 								</div>

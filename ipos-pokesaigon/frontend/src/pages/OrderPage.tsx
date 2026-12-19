@@ -20,12 +20,12 @@ interface FormState {
 
 const STEP_TITLES = [
 	"Thông tin",
-	"Base",
+	"Nền",
 	"Protein",
 	"Toppings",
-	"Sauce",
+	"Sốt",
 	"Nước uống",
-	"Review",
+	"Xác nhận",
 ];
 const TOTAL_STEPS = STEP_TITLES.length; // 0-6; step 7 = success screen
 
@@ -206,15 +206,15 @@ export default function OrderPage() {
 						<p className='subtitle'>Nền của poke bowl</p>
 						<div className='option-grid'>
 							{menu.bases.map((b) => (
-								<div
+								<button type="button" aria-pressed={form.base === b.id}
 									key={b.id}
 									className={`option-card ${form.base === b.id ? "selected" : ""}`}
 									onClick={() => setForm((f) => ({ ...f, base: b.id }))}>
-									<div className='name'>{b.name}</div>
-									<div className={`price ${b.price === 0 ? "free" : ""}`}>
+									<span className='name'>{b.name}</span>
+									<span className={`price ${b.price === 0 ? "free" : ""}`}>
 										{b.price === 0 ? "Miễn phí" : `+${formatPrice(b.price)}`}
-									</div>
-								</div>
+									</span>
+								</button>
 							))}
 						</div>
 					</>
@@ -228,13 +228,14 @@ export default function OrderPage() {
 						<p className='subtitle'>Nguồn đạm chính</p>
 						<div className='option-grid'>
 							{menu.proteins.map((p) => (
-								<div
+								<button type="button" aria-pressed={form.protein === p.id}
 									key={p.id}
 									className={`option-card ${form.protein === p.id ? "selected" : ""}`}
 									onClick={() => setForm((f) => ({ ...f, protein: p.id }))}>
-									<div className='name'>{p.name}</div>
-									<div className='price'>+{formatPrice(p.price)}</div>
-								</div>
+									{(p.id === "salmon" || p.id === "tuna") && <span aria-hidden="true" className={"ingredient-photo " + p.id}/>}
+                  <span className='name'>{p.name}</span>
+									<span className='price'>+{formatPrice(p.price)}</span>
+								</button>
 							))}
 						</div>
 					</>
@@ -248,13 +249,13 @@ export default function OrderPage() {
 						<p className='subtitle'>Có thể chọn nhiều loại (không bắt buộc)</p>
 						<div className='option-grid'>
 							{menu.toppings.map((t) => (
-								<div
+								<button type="button" aria-pressed={form.toppings.includes(t.id)}
 									key={t.id}
 									className={`option-card ${form.toppings.includes(t.id) ? "selected" : ""}`}
 									onClick={() => toggleTopping(t.id)}>
-									<div className='name'>{t.name}</div>
-									<div className='price'>+{formatPrice(t.price)}</div>
-								</div>
+									<span className='name'>{t.name}</span>
+									<span className='price'>+{formatPrice(t.price)}</span>
+								</button>
 							))}
 						</div>
 						{form.toppings.length === 0 && (
@@ -273,13 +274,13 @@ export default function OrderPage() {
 						<p className='subtitle'>Gia vị đi kèm</p>
 						<div className='option-grid'>
 							{menu.sauces.map((s) => (
-								<div
+								<button type="button" aria-pressed={form.sauce === s.id}
 									key={s.id}
 									className={`option-card ${form.sauce === s.id ? "selected" : ""}`}
 									onClick={() => setForm((f) => ({ ...f, sauce: s.id }))}>
-									<div className='name'>{s.name}</div>
-									<div className='price free'>Miễn phí</div>
-								</div>
+									<span className='name'>{s.name}</span>
+									<span className='price free'>Miễn phí</span>
+								</button>
 							))}
 						</div>
 					</>
@@ -292,13 +293,13 @@ export default function OrderPage() {
 						<h2>Chọn Nước uống</h2>
 						<div className='option-grid'>
 							{menu.drinks.map((d) => (
-								<div
+								<button type="button" aria-pressed={form.drink === d.id}
 									key={d.id}
 									className={`option-card ${form.drink === d.id ? "selected" : ""}`}
 									onClick={() => setForm((f) => ({ ...f, drink: d.id }))}>
-									<div className='name'>{d.name}</div>
-									<div className='price'>+{formatPrice(d.price)}</div>
-								</div>
+									<span className='name'>{d.name}</span>
+									<span className='price'>+{formatPrice(d.price)}</span>
+								</button>
 							))}
 						</div>
 					</>
@@ -429,20 +430,17 @@ export default function OrderPage() {
 	return (
 		<>
 			<Nav />
-			<div className='page'>
+			<div className='page order-page'>
+        <header className='order-heading'><h1>Tự chọn poke bowl</h1><p>Chọn nền, protein và topping theo khẩu vị của bạn.</p></header>
 				{step < TOTAL_STEPS && (
 					<>
 						{/* Step indicator */}
-						<div className='steps'>
-							{STEP_TITLES.map((_, i) => (
-								<div
-									key={i}
-									className={`step-dot ${i < step ? "done" : i === step ? "active" : ""}`}
-								/>
-							))}
-						</div>
-
-						<div className='card'>
+						<ol className="order-steps" aria-label="Tiến trình đặt món">
+              {STEP_TITLES.map((title, i) => <li key={title} aria-current={i === step ? "step" : undefined} className={i < step ? "complete" : ""}>
+                <span>{i < step ? "✓" : i + 1}</span>{title}
+              </li>)}
+            </ol>
+            <div className='card'>
 							{step < TOTAL_STEPS && (
 								<p className='text-sm text-muted' style={{ marginBottom: 4 }}>
 									Bước {step + 1} / {TOTAL_STEPS}

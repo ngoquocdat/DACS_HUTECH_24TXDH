@@ -17,7 +17,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!token) throw new Error("Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.");
   const response = await fetch(`${BASE_URL}${path}`, {
     ...init,
-    headers: { ...init?.headers, "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    headers: { ...init?.headers, "Content-Type": "application/json", ...(token ? {Authorization: `Bearer ${token}`} : {}) },
   });
 
 	const data = await response.json();
