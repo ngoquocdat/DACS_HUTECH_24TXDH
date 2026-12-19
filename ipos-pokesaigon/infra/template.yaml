@@ -109,7 +109,7 @@ Resources:
         AllowAdminCreateUserOnly: false
       Policies:
         SignInPolicy:
-          AllowedFirstAuthFactors: [SMS_OTP]
+          AllowedFirstAuthFactors: [PASSWORD, SMS_OTP]
       SmsAuthenticationMessage: 'Ma dang nhap iPOS cua ban la {####}. Khong chia se ma nay.'
       SmsConfiguration:
         ExternalId: !Sub 'pokesaigon-customers-${Environment}-${AWS::AccountId}'
