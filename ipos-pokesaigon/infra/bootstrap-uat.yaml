@@ -219,6 +219,11 @@ Resources:
                   - cognito-idp:CreateUserPoolDomain
                   - cognito-idp:DeleteUserPoolDomain
                   - cognito-idp:DescribeUserPoolDomain
+                  - cognito-idp:UpdateUserPoolDomain
+                  - cognito-idp:CreateManagedLoginBranding
+                  - cognito-idp:DescribeManagedLoginBranding
+                  - cognito-idp:UpdateManagedLoginBranding
+                  - cognito-idp:DeleteManagedLoginBranding
                   - cognito-idp:CreateGroup
                   - cognito-idp:UpdateGroup
                   - cognito-idp:DeleteGroup
