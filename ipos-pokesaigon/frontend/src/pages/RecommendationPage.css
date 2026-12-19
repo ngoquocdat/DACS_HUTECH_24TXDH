@@ -1,0 +1,76 @@
+.recommendation-page .menu-heading {
+  margin-bottom: 22px;
+  padding: clamp(28px, 4vw, 48px) clamp(20px, 3vw, 36px);
+  border-radius: 18px;
+  color: #203f25;
+  background: linear-gradient(110deg, #e5efcc, #d5e5bb);
+}
+
+.recommendation-page .menu-heading h1 {
+  max-width: 13ch;
+  margin-bottom: 8px;
+  font: 650 clamp(2rem, 3.5vw, 3.25rem)/1.05 Georgia, serif;
+  letter-spacing: -.045em;
+}
+
+.recommendation-page .menu-heading .subtitle {
+  max-width: 42ch;
+  margin-bottom: 0;
+  color: #344c34;
+}
+
+.recommendation-page .field-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.recommendation-page .field-shell {
+  position: relative;
+}
+
+.recommendation-page .field-shell :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 42px 11px 14px;
+  border: 1px solid #bfcfc5;
+  border-radius: 10px;
+  color: #243a32;
+  background: #fff;
+  font: inherit;
+}
+
+.recommendation-page .field-shell select {
+  appearance: none;
+  cursor: pointer;
+}
+
+.recommendation-page .field-shell > :is(span, svg) {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  color: #536c60;
+  pointer-events: none;
+}
+
+.recommendation-page .check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  cursor: pointer;
+}
+
+.recommendation-page .check-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: #19755c;
+}
+
+@media (max-width: 600px) {
+  .recommendation-page .field-pair {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

@@ -25,6 +25,21 @@ test("AI recommendation never takes menu ID or price from model", async () => {
   assert.ok(response.choice.totalAmountVnd<=req.maxBudgetVnd);
   assert.equal(response.usage.inputTokens,40);
 });
+test("AI receives all affordable menu choices so it can honor a non-cheapest base preference", async () => {
+  const prompt="Ưu tiên quinoa và cá hồi. "+"x".repeat(400-"Ưu tiên quinoa và cá hồi. ".length);
+  const preference={prompt,maxBudgetVnd:1000000,avoidSpicy:false};
+  let choices;
+  const response=await recommendWithBedrock(preference,async(_system,user)=>{
+    const request=JSON.parse(user);
+    choices=request.choices;
+    const choiceIndex=choices.findIndex(choice=>choice[1]==="quinoa");
+    assert.notEqual(choiceIndex,-1);
+    assert.ok(user.length<=6000);
+    return result(JSON.stringify({choiceIndex,reason:"Chọn quinoa theo sở thích"}));
+  });
+  assert.ok(choices.length>5);
+  assert.equal(response.choice.selection.base,"quinoa");
+});
 test("unavailable and malformed model return explicitly labeled deterministic fallback", async () => {
   const a=await recommendWithBedrock(req,async()=>{throw Error("offline");});
   const b=await recommendWithBedrock(req,async()=>result("Invent salmon price 1 VND"));

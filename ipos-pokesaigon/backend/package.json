@@ -8,9 +8,10 @@
     "build": "tsc",
     "build:watch": "tsc --watch",
     "package": "npm run build && cd dist && zip -r ../function.zip . && cd ..",
-    "test": "npm run build && node --test test/*.test.cjs"
+    "test": "npm run build && node --test"
   },
   "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "3.1049.0",
     "@aws-sdk/client-dynamodb": "^3.600.0",
     "@aws-sdk/client-s3": "^3.600.0",
     "@aws-sdk/client-sns": "^3.600.0",

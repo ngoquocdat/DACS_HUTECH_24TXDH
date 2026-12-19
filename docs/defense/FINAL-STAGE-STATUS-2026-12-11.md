@@ -10,7 +10,7 @@ Source of scope: `docs/superpowers/specs/2026-10-31-ai-restaurant-platform-desig
 | Cognito PKCE JWT/RBAC | CODE (Customer/Kitchen/Cashier/Manager) | ADMIN provisioning and actual user-group configuration; last-mile group normalization in final-stage PR |
 | Menu authority | CODE: GET /menu, server computes price | ADMIN Menu CRUD, availability, ingredient/allergen metadata |
 | Manager Analytics | CODE: paid revenue, status, top proteins | Preparation duration & peak hour in final-stage PR, time-range filters not implemented |
-| Bedrock Recommendation | CODE: Converse client, candidate allowlist, fallback | Actual Bedrock model access/invocation, natural-language extraction into constraints, selection → order handoff |
+| Bedrock Recommendation | CODE: Converse via Lambda execution-role credentials, candidate allowlist, safe fallback and usage metadata | Verify live UAT model access/invocation and cost; natural-language extraction into constraints; selection → order handoff |
 | Manager Copilot | CODE: read-only revenue/status/protein tools | Time-range + kitchen queries, multiple tool-call orchestration |
 | Knowledge Assistant | PARTIAL: keyword retrieval, source IDs | Semantic RAG with ingestion/chunking/embeddings/index, grounded attribution |
 | DynamoDB | CODE: conditional order updates | Efficient GSI/query access patterns; menu storage |

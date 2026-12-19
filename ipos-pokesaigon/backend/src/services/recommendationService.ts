@@ -27,7 +27,7 @@ export function validateRecommendationRequest(value: unknown): value is Recommen
   if (r.avoidSpicy !== undefined && typeof r.avoidSpicy !== "boolean") return false;
   return true;
 }
-export function generateCandidates(req: RecommendationRequest): MenuCandidate[] {
+export function generateCandidates(req: RecommendationRequest, limit = 5): MenuCandidate[] {
   const bases = Object.keys(MENU.bases) as Array<keyof typeof MENU.bases>;
   const proteins = (req.protein ? [req.protein] : Object.keys(MENU.proteins)) as Array<keyof typeof MENU.proteins>;
   const sauces = Object.keys(MENU.sauces) as Array<keyof typeof MENU.sauces>;
@@ -46,7 +46,7 @@ export function generateCandidates(req: RecommendationRequest): MenuCandidate[] 
   }
   // Stable ordering, bounded response for low-traffic thesis.
   return out.sort((a,b)=>a.totalAmountVnd - b.totalAmountVnd || a.selection.base.localeCompare(b.selection.base))
-    .slice(0, 5);
+    .slice(0, limit);
 }
 export function publicMenu() {
   return { baseBowlPriceVnd: BASE_BOWL_PRICE, ...MENU };

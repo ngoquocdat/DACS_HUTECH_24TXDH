@@ -28,6 +28,8 @@ Bootstrap outputs `FrontendOrigin` as an HTTPS CloudFront URL; this is the publi
 
 AWS may charge for CloudFront, Cognito, Bedrock, DynamoDB and CloudWatch usage. AI route throttling limits request pressure but does **not** enforce a hard budget cap. Review AWS Budgets alarms and IAM scope before switching on public traffic.
 
+Bedrock Converse uses the Lambda execution role through the AWS SDK credential chain; do not configure static AWS keys for the function. The UAT runtime role grants `bedrock:InvokeModel` for Amazon Nova Lite. Verify a live recommendation after deployment; local calls need an explicitly configured AWS identity with the same model permission.
+
 See `docs/defense/FINAL-STAGE-STATUS-2026-12-11.md` for the exact completion criteria, `docs/deployment/UAT-BOOTSTRAP-AND-RELEASE.md` for release commands, and `docs/deployment/AI-COST-GUARDRAILS.md`.
 
 ### Local frontend/backend
