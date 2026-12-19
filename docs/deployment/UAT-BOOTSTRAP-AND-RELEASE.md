@@ -51,6 +51,10 @@ With the standard issuer/audience in AWS IAM, apply this exact subject after ver
 7. Wait for `CREATE_COMPLETE` and record outputs (no secrets): `ArtifactBucketName`, `FrontendBucketName`, `FrontendOrigin`, `FrontendDistributionId`, `RuntimeRoleArn`, `CloudFormationExecutionRoleArn`.
 8. Examine S3 Block Public Access (must be enabled for both), inspect CloudFront OAC, and inspect granted IAM policies.
 
+### Updating an existing bootstrap stack
+
+For bootstrap-template changes, update the existing `thesis-pokesaigon-uat-bootstrap` stack rather than creating a second stack. Review the CloudFormation change set before applying it. The current deploy-role policy grants `cloudformation:GetTemplateSummary` only for the `thesis-pokesaigon-uat` application stack; this is required by SAM deployment and does not grant access to other stacks.
+
 **Do not delete the bootstrap stack casually:** buckets are retained and CloudFront may remain dependent on origin access/bucket policies.
 
 ## Enable UAT GitHub workflow (ONLY after bootstrap + signoff)

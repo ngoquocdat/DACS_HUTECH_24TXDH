@@ -256,6 +256,10 @@ Resources:
             Resource:
               - !Sub 'arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/thesis-pokesaigon-uat/*'
               - !Ref AWS::StackId
+          - Sid: SummarizeUatTemplate
+            Effect: Allow
+            Action: cloudformation:GetTemplateSummary
+            Resource: !Sub 'arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/thesis-pokesaigon-uat/*'
           - Sid: UatChangeSet
             Effect: Allow
             Action:
