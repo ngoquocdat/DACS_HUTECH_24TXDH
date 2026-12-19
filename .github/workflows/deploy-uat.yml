@@ -89,7 +89,7 @@ jobs:
             --region us-east-1 \
             --s3-bucket "$ARTIFACT_BUCKET" \
             --role-arn "$CFN_EXEC_ROLE" \
-            --capabilities CAPABILITY_IAM \
+            --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM \
             --parameter-overrides "Environment=uat" "CorsOrigin=$ORIGIN" "RuntimeRoleArn=$RUNTIME_ROLE" \
             --no-confirm-changeset --no-fail-on-empty-changeset
       - name: Get backend/Cognito public configuration
