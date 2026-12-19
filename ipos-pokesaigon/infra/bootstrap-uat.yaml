@@ -226,6 +226,10 @@ Resources:
                   - apigateway:PATCH
                   - apigateway:DELETE
                 Resource: '*'
+              - Sid: UatHttpApiTags
+                Effect: Allow
+                Action: [apigateway:TagResource, apigateway:UntagResource]
+                Resource: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/*'
               - Sid: PassOnlyUatLambdaRuntime
                 Effect: Allow
                 Action: iam:PassRole
