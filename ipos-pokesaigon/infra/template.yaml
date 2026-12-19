@@ -142,6 +142,14 @@ Resources:
     Properties:
       Domain: !Sub 'thesis-pokesaigon-customer-${Environment}-${AWS::AccountId}'
       UserPoolId: !Ref CustomerCognitoUserPool
+      ManagedLoginVersion: 2
+  CustomerCognitoManagedLoginBranding:
+    Type: AWS::Cognito::ManagedLoginBranding
+    DependsOn: CustomerCognitoUserPoolDomain
+    Properties:
+      UserPoolId: !Ref CustomerCognitoUserPool
+      ClientId: !Ref CustomerCognitoAppClient
+      UseCognitoProvidedValues: true
   KitchenGroup:
     Type: AWS::Cognito::UserPoolGroup
     Properties:
