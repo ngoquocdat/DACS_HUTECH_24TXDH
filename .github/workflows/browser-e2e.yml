@@ -45,3 +45,14 @@ jobs:
           python3 -m playwright install --with-deps chromium
       - name: Run role/menu/AI browser tests
         run: python3 tests/browser/test_ui_smoke.py
+      - name: Capture thesis UI screenshots (mock data)
+        run: python3 tests/browser/capture_thesis_screenshots.py
+      - name: Upload screenshot evidence (local UI only)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: thesis-ui-screenshots-mock
+          path: thesis-screenshots/
+          if-no-files-found: warn
+          retention-days: 30
+
