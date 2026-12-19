@@ -32,7 +32,7 @@ const TOTAL_STEPS = STEP_TITLES.length; // 0-6; step 7 = success screen
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function OrderPage() {
+export default function OrderPage({ demo = false }: { demo?: boolean }) {
   const [menu,setMenu] = useState(EMPTY_MENU);
   const [menuLoading,setMenuLoading] = useState(true);
   const [menuError,setMenuError] = useState("");
@@ -405,8 +405,8 @@ export default function OrderPage() {
 				return (
 					<div className='success-screen'>
 						<div className='success-icon'>✅</div>
-						<h2>Order đã được gửi!</h2>
-						<p className='subtitle'>Kitchen đang nhận order của bạn.</p>
+						<h2>{demo ? "Đã lưu đơn mẫu" : "Order đã được gửi!"}</h2>
+						<p className='subtitle'>{demo ? "Đơn chỉ lưu trong tab này, không chuyển tới bếp." : "Kitchen đang nhận order của bạn."}</p>
 						<div className='order-code'>{submitted?.orderId}</div>
 						<p className='text-sm text-muted mt-4'>Trạng thái: PENDING</p>
 						<button className='btn btn-primary mt-4' onClick={handleNewOrder}>
