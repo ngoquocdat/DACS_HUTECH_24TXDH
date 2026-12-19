@@ -10,6 +10,13 @@ const valid = () => ({
 });
 
 test("valid order input", () => assert.equal(validateCreateOrder(valid()), null));
+test("table number is optional while customer phone remains required", () => {
+  const { tableNumber, ...withoutTable } = valid();
+  assert.equal(validateCreateOrder(withoutTable), null);
+  assert.equal(validateCreateOrder({ ...valid(), tableNumber: "" }), null);
+  assert.ok(validateCreateOrder({ ...valid(), customerPhone: "" }));
+  assert.ok(validateCreateOrder({ ...valid(), customerPhone: undefined }));
+});
 test("rejects missing and oversized item lists", () => {
   assert.ok(validateCreateOrder({ ...valid(), items: [] }));
   assert.ok(validateCreateOrder({ ...valid(), items: Array(31).fill(valid().items[0]) }));

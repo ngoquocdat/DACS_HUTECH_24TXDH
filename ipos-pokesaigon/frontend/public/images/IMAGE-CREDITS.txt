@@ -1,0 +1,52 @@
+seaweed.jpg
+  Title: Akamoku 001
+  Creator: Ocdp
+  Source: https://commons.wikimedia.org/wiki/File:Akamoku_001.jpg
+  License: CC0 1.0
+
+edamame.jpg
+  Title: Edamame - Massachusetts
+  Creator: Daderot
+  Source: https://commons.wikimedia.org/wiki/File:Edamame_-_Massachusetts.jpg
+  License: CC0 1.0
+
+white-rice.jpg
+  Title: Steamed rice in bowl 01
+  Creator: Anna Frodesiak
+  Source: https://commons.wikimedia.org/wiki/File:Steamed_rice_in_bowl_01.jpg
+  License: CC0 1.0
+
+brown-rice.jpg
+  Title: Bowl of Cooked Brown Rice
+  Creator: Ceeseven
+  Source: https://commons.wikimedia.org/wiki/File:Bowl_of_Cooked_Brown_Rice.jpg
+  License: CC BY-SA 4.0
+
+quinoa.jpg
+  Title: Vegan Quinoa Bowl (44040185371)
+  Creator: Ella Olsson
+  Source: https://commons.wikimedia.org/wiki/File:Vegan_Quinoa_Bowl_(44040185371).jpg
+  License: CC BY 2.0
+
+rice-salad.jpg
+  Title: Healthy rice bowl with vegetables
+  Source: https://www.rawpixel.com/image/3338077/free-photo-image-bowl-cc0-creative-commons
+  License: CC0 1.0
+
+spicy-mayo.jpg
+  Title: 2018 0129 Sriracha Mayo Sauce
+  Creator: Takeaway
+  Source: https://commons.wikimedia.org/wiki/File:2018_0129_Sriracha_Mayo_Sauce.jpg
+  License: CC BY-SA 4.0
+
+soy-sauce.jpg
+  Title: Bowl of soy sauce
+  Creator: Bodhi Peace
+  Source: https://commons.wikimedia.org/wiki/File:Bowl_of_soy_sauce.jpg
+  License: CC BY-SA 4.0
+
+sesame-sauce.jpg
+  Title: Gomadare
+  Creator: Ocdp
+  Source: https://commons.wikimedia.org/wiki/File:Gomadare.jpg
+  License: CC BY-SA 3.0

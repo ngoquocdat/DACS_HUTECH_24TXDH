@@ -27,10 +27,12 @@ Globals:
     Environment:
       Variables:
         DYNAMODB_TABLE_NAME: !Ref OrdersTable
+        DYNAMODB_RECOMMENDATION_HISTORY_TABLE_NAME: !Ref RecommendationHistoryTable
         CORS_ORIGIN: !Ref CorsOrigin
         SNS_NEW_ORDER_TOPIC_ARN: !Ref SnsTopicArn
         COGNITO_CLIENT_ID: !Ref CognitoAppClient
         CUSTOMER_COGNITO_CLIENT_ID: !Ref CustomerCognitoAppClient
+        CUSTOMER_COGNITO_DOMAIN: !Sub 'https://${CustomerCognitoUserPoolDomain}.auth.${AWS::Region}.amazoncognito.com'
 Resources:
   CognitoUserPool:
     Type: AWS::Cognito::UserPool
@@ -140,9 +142,9 @@ Resources:
   CustomerCognitoUserPoolDomain:
     Type: AWS::Cognito::UserPoolDomain
     Properties:
+      ManagedLoginVersion: 2
       Domain: !Sub 'thesis-pokesaigon-customer-${Environment}-${AWS::AccountId}'
       UserPoolId: !Ref CustomerCognitoUserPool
-      ManagedLoginVersion: 2
   CustomerCognitoManagedLoginBranding:
     Type: AWS::Cognito::ManagedLoginBranding
     DependsOn: CustomerCognitoUserPoolDomain
@@ -183,6 +185,25 @@ Resources:
       KeySchema:
         - AttributeName: orderId
           KeyType: HASH
+  RecommendationHistoryTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub 'pokesaigon-recommendation-history-${Environment}'
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: !If [IsProduction, true, false]
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: createdAtId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+        - AttributeName: createdAtId
+          KeyType: RANGE
   OrderApiFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -294,5 +315,7 @@ Outputs:
     Value: !Sub 'https://${OrdersApi}.execute-api.${AWS::Region}.amazonaws.com'
   OrdersTableName:
     Value: !Ref OrdersTable
+  RecommendationHistoryTableName:
+    Value: !Ref RecommendationHistoryTable
   LambdaFunctionArn:
     Value: !GetAtt OrderApiFunction.Arn

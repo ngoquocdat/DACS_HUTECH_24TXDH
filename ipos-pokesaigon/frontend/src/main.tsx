@@ -11,6 +11,12 @@ import { LoginChoicePage, CustomerLoginPage, StaffLoginPage } from "./pages/Logi
 import { accessToken, authenticatedLandingPath, finishLogin, hasRole, type UiRole } from "./auth/cognito";
 import "./index.css";
 
+if (import.meta.env.DEV && window.location.hostname === "127.0.0.1") {
+  const target = new URL(window.location.href);
+  target.hostname = "localhost";
+  window.location.replace(target.href);
+}
+
 function Protected({ roles, children }: { roles: UiRole[]; children: React.ReactNode }) {
   const location = useLocation();
   if (!accessToken()) return <Navigate to={"/login?next=" + encodeURIComponent(location.pathname + location.search + location.hash)} replace />;

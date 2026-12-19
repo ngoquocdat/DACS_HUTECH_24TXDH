@@ -3,9 +3,20 @@ import { orderService, InvalidOrderTransitionError } from "./services/orderServi
 import { can, principalFromVerifiedGatewayEvent } from "./auth/principal";
 import { aggregateOrders } from "./services/analyticsService";
 import { isAiRecommendationInput, recommendWithBedrock } from "./ai/aiRecommendation";
+import { CopilotUnavailableError } from "./ai/copilotCli";
+import { recommendWithCopilot } from "./ai/copilotRecommendation";
 import { askManagerCopilot, validQuestion } from "./ai/managerCopilot";
-import { answerKnowledge, validKnowledgeQuestion } from "./ai/knowledgeAssistant";
+import { answerKnowledge, answerKnowledgeWithCopilot, validKnowledgeQuestion } from "./ai/knowledgeAssistant";
 import { generateCandidates, publicMenu, validateRecommendationRequest } from "./services/recommendationService";
+import {
+	recommendationHistoryRepository,
+	RecommendationHistoryUnavailableError,
+} from "./repositories/recommendationHistoryRepository";
+import {
+	CustomerIdentityUnavailableError,
+	CustomerPhoneUnavailableError,
+	getVerifiedCustomerPhone,
+} from "./services/customerIdentityService";
 import {
 	validateCreateOrder,
 	validateUpdateStatus,
@@ -89,16 +100,44 @@ export const handler = async (
 	const segments = path.split("/").filter(Boolean);
 
 	try {
+    if (method === "GET" && path === "/recommendations/history") {
+      if (!process.env.AWS_LAMBDA_FUNCTION_NAME) {
+        return err(503, "AWS_HISTORY_REQUIRED", "Lịch sử gợi ý cần môi trường AWS đã xác thực.");
+      }
+      return ok(200, { items: await recommendationHistoryRepository.list(principal.sub) });
+    }
     if (method === "POST" && path === "/recommendations/ai") {
       const input = parseBody(event.body);
       if (!isAiRecommendationInput(input)) return err(400, "VALIDATION_ERROR", "Invalid prompt or budget");
-      const recommendation = await recommendWithBedrock(input);
+      const localCopilotEnabled =
+        process.env.LOCAL_DEMO_MODE === "true" &&
+        !process.env.AWS_LAMBDA_FUNCTION_NAME &&
+        process.env.LOCAL_COPILOT_RECOMMENDATIONS === "true";
+      if (!process.env.AWS_LAMBDA_FUNCTION_NAME && !localCopilotEnabled) {
+        return err(503, "AWS_HISTORY_REQUIRED", "Lịch sử gợi ý cần môi trường AWS đã xác thực.");
+      }
+      const recommendation = localCopilotEnabled
+        ? await recommendWithCopilot(input)
+        : await recommendWithBedrock(input);
+      if (recommendation.engine === "bedrock-nova-lite") {
+        const customerPhone = principal.authProvider === "customer"
+          ? await getVerifiedCustomerPhone(bearerToken(event))
+          : null;
+        await recommendationHistoryRepository.save(principal.sub, customerPhone, input, recommendation);
+      }
       return ok(200, recommendation);
     }
     if (method === "POST" && path === "/knowledge/ask") {
       const question = (parseBody(event.body) as { question?: unknown }).question;
       if (!validKnowledgeQuestion(question)) return err(400, "VALIDATION_ERROR", "Invalid knowledge question");
-      return ok(200, await answerKnowledge(question));
+      const localCopilotEnabled =
+        process.env.LOCAL_DEMO_MODE === "true" &&
+        !process.env.AWS_LAMBDA_FUNCTION_NAME &&
+        process.env.LOCAL_COPILOT_RECOMMENDATIONS === "true";
+      const answer = localCopilotEnabled
+        ? await answerKnowledgeWithCopilot(question)
+        : await answerKnowledge(question);
+      return ok(200, answer);
     }
     if (method === "POST" && path === "/manager/copilot") {
       if (!can(principal, "analytics:read")) return err(403, "FORBIDDEN", "Manager role required");
@@ -224,6 +263,19 @@ export const handler = async (
 	} catch (e) {
 		const message = e instanceof Error ? e.message : "Unknown error";
 
+    if (e instanceof CopilotUnavailableError) {
+      return err(503, "COPILOT_UNAVAILABLE", e.message);
+    }
+    if (e instanceof RecommendationHistoryUnavailableError) {
+      return err(503, "RECOMMENDATION_HISTORY_UNAVAILABLE", e.message);
+    }
+    if (e instanceof CustomerPhoneUnavailableError) {
+      return err(403, "CUSTOMER_PHONE_UNVERIFIED", e.message);
+    }
+    if (e instanceof CustomerIdentityUnavailableError) {
+      return err(503, "CUSTOMER_IDENTITY_UNAVAILABLE", e.message);
+    }
+
 		// Known business logic error
 		if (e instanceof InvalidOrderTransitionError) {
       return err(409, "INVALID_STATUS", message);
@@ -246,6 +298,14 @@ export const handler = async (
 	}
 };
 
+function bearerToken(event: APIGatewayProxyEventV2): string | null {
+  const authorization = Object.entries(event.headers ?? {})
+    .find(([name]) => name.toLowerCase() === "authorization")?.[1];
+  if (typeof authorization !== "string") return null;
+  const match = /^Bearer\s+(.+)$/i.exec(authorization);
+  return match?.[1] ?? null;
+}
+
 // ─── Optional SNS notification ────────────────────────────────────────────────
 
 async function publishNewOrderNotification(
@@ -253,6 +313,10 @@ async function publishNewOrderNotification(
 	tableNumber: string,
 	totalAmount: number,
 ): Promise<void> {
+  if (
+    process.env.LOCAL_DEMO_MODE === "true" &&
+    !process.env.AWS_LAMBDA_FUNCTION_NAME
+  ) return;
 	const topicArn = process.env.SNS_NEW_ORDER_TOPIC_ARN;
 	if (!topicArn) return; // SNS disabled — skip silently
 

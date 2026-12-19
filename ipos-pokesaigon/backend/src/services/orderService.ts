@@ -68,7 +68,7 @@ export const orderService = {
     const order: Order = {
       orderId: generateOrderId(),
       ownerSub,
-      tableNumber: request.tableNumber.trim(),
+      tableNumber: request.tableNumber?.trim() ?? "",
       customerPhone: request.customerPhone.trim(),
       items, status: "PENDING", paymentStatus: "UNPAID",
       totalAmount, createdAt: now, updatedAt: now,

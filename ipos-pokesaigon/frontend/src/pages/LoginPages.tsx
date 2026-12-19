@@ -4,6 +4,8 @@ import { Link, Navigate, useLocation } from "react-router-dom";
 import {
   accessToken,
   authenticatedLandingPath,
+  isLocalCustomerBypassEnabled,
+  isLocalStaffBypassEnabled,
   isLoginConfigured,
   login,
   safeNextPath,
@@ -80,6 +82,7 @@ export function CustomerLoginPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const customerLoginConfigured = isLoginConfigured("customer");
+  const localCustomerBypass = isLocalCustomerBypassEnabled();
   if (accessToken()) return <Navigate to={authenticatedLandingPath()} replace />;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -116,7 +119,11 @@ export function CustomerLoginPage() {
             required
           />
         </div>
-        {!customerLoginConfigured && (
+        {localCustomerBypass ? (
+          <p role="status" className="alert alert-info">
+            Đang dùng đăng nhập giả lập local. Không gửi SMS và không kết nối Cognito.
+          </p>
+        ) : !customerLoginConfigured && (
           <p role="status" className="alert alert-info">
             Đăng nhập khách hàng chưa được cấu hình. Hãy triển khai Cognito customer pool, đặt
             VITE_COGNITO_CUSTOMER_DOMAIN và VITE_COGNITO_CUSTOMER_CLIENT_ID trong frontend/.env.local,
@@ -129,7 +136,9 @@ export function CustomerLoginPage() {
             ? "Đăng nhập khách hàng chưa khả dụng"
             : submitting
               ? "Đang chuyển đến xác thực…"
-              : "Tiếp tục bằng SMS OTP"}
+              : localCustomerBypass
+                ? "Tiếp tục (local)"
+                : "Tiếp tục bằng SMS OTP"}
           <ArrowRight size={19} aria-hidden="true" />
         </button>
       </form>
@@ -144,6 +153,7 @@ export function StaffLoginPage() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const localStaffBypass = isLocalStaffBypassEnabled();
   if (accessToken()) return <Navigate to={authenticatedLandingPath()} replace />;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -160,7 +170,9 @@ export function StaffLoginPage() {
     <LoginFrame>
       <Link className="login-back" to="/login"><ArrowLeft size={17} aria-hidden="true" /> Chọn loại đăng nhập</Link>
       <h1 id="login-title">Nhân viên</h1>
-      <p>Dùng email đã được đăng ký trên AWS Cognito. Mật khẩu sẽ được xác thực trên trang bảo mật của AWS.</p>
+      <p>{localStaffBypass
+        ? "Đang dùng đăng nhập giả lập local. Không kết nối Cognito."
+        : "Dùng email đã được đăng ký trên AWS Cognito. Mật khẩu sẽ được xác thực trên trang bảo mật của AWS."}</p>
       <form className="login-form" onSubmit={submit}>
         <div className="form-group">
           <label htmlFor="staff-email">Email nhân viên</label>
@@ -176,7 +188,9 @@ export function StaffLoginPage() {
         </div>
         {error && <p role="alert" className="alert alert-error">{error}</p>}
         <button className="btn btn-primary login-action" type="submit" disabled={submitting}>
-          {submitting ? "Đang chuyển đến Cognito…" : "Tiếp tục đăng nhập"}
+          {submitting
+            ? localStaffBypass ? "Đang đăng nhập local…" : "Đang chuyển đến Cognito…"
+            : localStaffBypass ? "Tiếp tục (local)" : "Tiếp tục đăng nhập"}
           <ArrowRight size={19} aria-hidden="true" />
         </button>
       </form>

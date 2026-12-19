@@ -6,6 +6,7 @@
 aws.config
 .env
 .env.local
+frontend/.env.development.local
 *.pem
 *.key
 credentials

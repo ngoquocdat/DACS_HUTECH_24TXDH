@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { generateCandidates } = require("../dist/services/recommendationService");
 const { parseAiChoice, recommendWithBedrock, isAiRecommendationInput } = require("../dist/ai/aiRecommendation");
 const { parseToolSelection, askManagerCopilot, executeReadOnlyTool } = require("../dist/ai/managerCopilot");
-const { retrieveKnowledge, answerKnowledge } = require("../dist/ai/knowledgeAssistant");
+const { retrieveKnowledge, answerKnowledge, answerKnowledgeWithCopilot } = require("../dist/ai/knowledgeAssistant");
 const { handler } = require("../dist/handler");
 
 const result = text => ({text,modelId:"amazon.nova-lite-v1:0",inputTokens:40,outputTokens:15,latencyMs:70});
@@ -80,6 +80,25 @@ test("Knowledge returns actual menu evidence and cites its source",async()=>{
   assert.ok(a.evidence.some(x=>x.sourceId==="menu-proteins"));
   const ungrounded=await answerKnowledge("Salmon protein giá bao nhiêu?",async()=>result("Salmon 0 đồng, không nguồn dẫn"));
   assert.equal(ungrounded.engine,"retrieval-only");
+});
+test("Copilot knowledge answer must cite retrieved menu evidence",async()=>{
+  const answer=await answerKnowledgeWithCopilot("Poke bowl có những loại protein nào?",async(_system,user)=>{
+    const request=JSON.parse(user);
+    assert.ok(request.evidence.some(item=>item.sourceId==="menu-proteins"));
+    return "Có Salmon và Tuna trong thực đơn [menu-proteins].";
+  });
+  assert.equal(answer.engine,"github-copilot-cli-grounded");
+  assert.ok(answer.evidence.some(item=>item.sourceId==="menu-proteins"));
+
+  const ungrounded=await answerKnowledgeWithCopilot("Poke bowl có những loại protein nào?",async()=> "Salmon và Tuna.");
+  assert.equal(ungrounded.engine,"retrieval-only");
+});
+test("Copilot knowledge answer abstains on unsupported allergen questions",async()=>{
+  let called=false;
+  const answer=await answerKnowledgeWithCopilot("Cá hồi có dị ứng gì không?",async()=>{called=true;return "guess";});
+  assert.equal(answer.engine,"abstain");
+  assert.equal(answer.evidence.length,0);
+  assert.equal(called,false);
 });
 test("AI endpoints require verified JWT; manager Copilot rejects customer",async()=>{
   const unsigned={rawPath:"/recommendations/ai",body:JSON.stringify(req),requestContext:{http:{method:"POST",path:"/recommendations/ai"}}};

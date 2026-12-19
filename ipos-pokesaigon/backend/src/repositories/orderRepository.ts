@@ -11,6 +11,10 @@ import {
 import { Order, OrderStatus, ListOrdersFilter } from "../types/order";
 
 const TABLE_NAME = process.env.DYNAMODB_TABLE_NAME || "PokesaigonOrders";
+const LOCAL_DEMO_MODE =
+  process.env.LOCAL_DEMO_MODE === "true" &&
+  !process.env.AWS_LAMBDA_FUNCTION_NAME;
+const memoryOrders = new Map<string, Order>();
 
 const clientConfig = process.env.DYNAMODB_ENDPOINT
 	? {
@@ -19,17 +23,27 @@ const clientConfig = process.env.DYNAMODB_ENDPOINT
 		}
 	: { region: process.env.AWS_REGION || "ap-southeast-1" };
 
-const dynamoClient = new DynamoDBClient(clientConfig);
-const docClient = DynamoDBDocumentClient.from(dynamoClient, {
-	marshallOptions: { removeUndefinedValues: true },
-});
+const docClient = LOCAL_DEMO_MODE
+  ? null
+  : DynamoDBDocumentClient.from(new DynamoDBClient(clientConfig), {
+      marshallOptions: { removeUndefinedValues: true },
+    });
+
+function getDocClient(): DynamoDBDocumentClient {
+  if (!docClient) throw new Error("DynamoDB is disabled in local demo mode.");
+  return docClient;
+}
 
 export const orderRepository = {
 	/**
 	 * Saves a new order to DynamoDB. Overwrites if orderId already exists (safe for create flow).
 	 */
 	async save(order: Order): Promise<Order> {
-		await docClient.send(
+    if (LOCAL_DEMO_MODE) {
+      memoryOrders.set(order.orderId, order);
+      return order;
+    }
+		await getDocClient().send(
 			new PutCommand({
 				TableName: TABLE_NAME,
 				Item: order,
@@ -43,7 +57,8 @@ export const orderRepository = {
 	 * Gets a single order by orderId. Returns null if not found.
 	 */
 	async findById(orderId: string): Promise<Order | null> {
-		const result = await docClient.send(
+    if (LOCAL_DEMO_MODE) return memoryOrders.get(orderId) ?? null;
+		const result = await getDocClient().send(
 			new GetCommand({
 				TableName: TABLE_NAME,
 				Key: { orderId },
@@ -58,15 +73,9 @@ export const orderRepository = {
 	 * For demo scale this is fine. Production would use GSI + Query.
 	 */
 	async findAll(filters?: ListOrdersFilter): Promise<Order[]> {
-		const all: Order[] = [];
-    let cursor: Record<string, unknown> | undefined;
-    do {
-      const result = await docClient.send(new ScanCommand({
-        TableName: TABLE_NAME, ExclusiveStartKey: cursor,
-      }));
-      all.push(...((result.Items as Order[]) ?? []));
-      cursor = result.LastEvaluatedKey;
-    } while (cursor);
+    const all: Order[] = LOCAL_DEMO_MODE
+      ? Array.from(memoryOrders.values())
+      : await this.scanOrders();
     let items = all;
 
 		if (filters?.status) {
@@ -89,6 +98,19 @@ export const orderRepository = {
 		return items;
 	},
 
+  async scanOrders(): Promise<Order[]> {
+    const all: Order[] = [];
+    let cursor: Record<string, unknown> | undefined;
+    do {
+      const result = await getDocClient().send(new ScanCommand({
+        TableName: TABLE_NAME, ExclusiveStartKey: cursor,
+      }));
+      all.push(...((result.Items as Order[]) ?? []));
+      cursor = result.LastEvaluatedKey;
+    } while (cursor);
+    return all;
+  },
+
 	/**
 	 * Updates the status of an existing order. Throws if order does not exist.
 	 */
@@ -98,8 +120,24 @@ export const orderRepository = {
     status: OrderStatus,
 	): Promise<Order | null> {
 		const now = new Date().toISOString();
+    if (LOCAL_DEMO_MODE) {
+      const order = memoryOrders.get(orderId);
+      if (!order) return null;
+      if (order.status !== expectedStatus || order.paymentStatus !== "UNPAID") {
+        throw new Error("ORDER_CONFLICT: Order changed; refresh and retry");
+      }
+      const updated = {
+        ...order,
+        status,
+        updatedAt: now,
+        ...(status === "PREPARING" ? { preparingAt: now } : {}),
+        ...(status === "READY" ? { readyAt: now } : {}),
+      };
+      memoryOrders.set(orderId, updated);
+      return updated;
+    }
 		try {
-			const result = await docClient.send(
+			const result = await getDocClient().send(
 				new UpdateCommand({
 					TableName: TABLE_NAME,
 					Key: { orderId },
@@ -124,8 +162,23 @@ export const orderRepository = {
 	 */
 	async markPaid(orderId: string): Promise<Order | null> {
 		const now = new Date().toISOString();
+    if (LOCAL_DEMO_MODE) {
+      const order = memoryOrders.get(orderId);
+      if (!order) return null;
+      if (order.status !== "READY" || order.paymentStatus !== "UNPAID") {
+        throw new Error("ORDER_CONFLICT: Order changed; refresh and retry");
+      }
+      const updated: Order = {
+        ...order,
+        paymentStatus: "PAID",
+        status: "PAID",
+        updatedAt: now,
+      };
+      memoryOrders.set(orderId, updated);
+      return updated;
+    }
 		try {
-			const result = await docClient.send(
+			const result = await getDocClient().send(
 				new UpdateCommand({
 					TableName: TABLE_NAME,
 					Key: { orderId },

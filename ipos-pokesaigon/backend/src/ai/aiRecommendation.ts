@@ -3,7 +3,7 @@ import { generateCandidates, validateRecommendationRequest, type MenuCandidate, 
 
 type Invoker = (system: string, user: string) => Promise<AiTextResult>;
 export interface AiRecommendation {
-  engine: "bedrock-nova-lite" | "deterministic-fallback";
+  engine: "bedrock-nova-lite" | "github-copilot-cli" | "deterministic-fallback";
   choice: MenuCandidate | null;
   explanation: string;
   usage: { inputTokens: number; outputTokens: number; latencyMs: number } | null;

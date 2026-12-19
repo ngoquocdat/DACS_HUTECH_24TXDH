@@ -4,13 +4,20 @@ import type {	CreateOrderRequest,
 	ListOrdersResponse,
 	OrderStatus,
 } from "../types/order";
-import { accessToken, isCustomerSession } from "../auth/cognito";
+import {
+  accessToken,
+  isCustomerSession,
+  isLocalCustomerBypassEnabled,
+  isLocalStaffBypassEnabled,
+} from "../auth/cognito";
 
 // Vite exposes env vars via import.meta.env.VITE_*
 // Set VITE_API_BASE_URL in frontend/.env (copy from .env.example)
 const BASE_URL =
-	(import.meta.env.VITE_API_BASE_URL as string | undefined) ??
-	"http://localhost:3000";
+  isLocalCustomerBypassEnabled() || isLocalStaffBypassEnabled()
+    ? "http://localhost:5681"
+    : (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
+      "http://localhost:3000";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
 	const token = accessToken();
@@ -119,13 +126,29 @@ export function getMenu(): Promise<BackendMenu> { return request<BackendMenu>("/
 
 export interface AiUsage { inputTokens:number; outputTokens:number;latencyMs:number }
 export interface AiRecommendation {
-  engine:"bedrock-nova-lite"|"deterministic-fallback";
+  engine:"bedrock-nova-lite"|"github-copilot-cli"|"deterministic-fallback";
+  choice:MenuCandidate|null;
+  explanation:string;
+  usage:AiUsage|null;
+}
+export interface AiRecommendationHistoryItem {
+  id:string;
+  createdAt:string;
+  prompt:string;
+  maxBudgetVnd:number;
+  customerPhone:string|null;
+  protein:string|null;
+  avoidSpicy:boolean;
+  engine:"bedrock-nova-lite";
   choice:MenuCandidate|null;
   explanation:string;
   usage:AiUsage|null;
 }
 export function getAiRecommendation(body:{prompt:string;maxBudgetVnd:number;protein?:string;avoidSpicy?:boolean}):Promise<AiRecommendation> {
   return request("/recommendations/ai",{method:"POST",body:JSON.stringify(body)});
+}
+export function getAiRecommendationHistory():Promise<{items:AiRecommendationHistoryItem[]}> {
+  return request("/recommendations/history");
 }
 export interface CopilotResponse {
   engine:"bedrock-nova-lite"|"deterministic-fallback";
@@ -138,7 +161,7 @@ export function askCopilot(question:string):Promise<CopilotResponse>{
   return request("/manager/copilot",{method:"POST",body:JSON.stringify({question})});
 }
 export interface KnowledgeResponse {
-  engine:"bedrock-grounded"|"retrieval-only"|"abstain";
+  engine:"bedrock-grounded"|"github-copilot-cli-grounded"|"retrieval-only"|"abstain";
   answer:string;
   evidence:Array<{sourceId:string;title:string;excerpt:string}>;
   usage:AiUsage|null;
