@@ -73,6 +73,18 @@ def main():
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True)
         try:
+            # Public entry starts with Cognito sign-in, not the Order wizard.
+            guest=browser.new_context()
+            guest_page=guest.new_page()
+            guest_page.goto(ORIGIN+"/")
+            expect(guest_page.get_by_role("button",name="Đăng nhập / Đăng ký")).to_be_visible()
+            assert guest_page.url.endswith("/login"), guest_page.url
+            guest_page.goto(ORIGIN+"/order")
+            expect(guest_page.get_by_role("button",name="Đăng nhập / Đăng ký")).to_be_visible()
+            assert "/login?next=%2Forder" in guest_page.url, guest_page.url
+            guest.close()
+            print("PASS public entry redirects to Cognito login and protects Order")
+
             context,page=with_user(browser,[])
             page.goto(ORIGIN+"/order")
             expect(page.get_by_text("Thông tin khách hàng")).to_be_visible()
