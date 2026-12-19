@@ -46,7 +46,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/order" replace />} />
+        {/* The public entry URL must show Cognito sign-in before any role-protected page. */}
+        <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/auth/callback" element={<Callback />} />
         <Route path="/order" element={<Protected roles={["CUSTOMER","MANAGER","KITCHEN","CASHIER"]}><OrderPage /></Protected>} />
@@ -55,7 +56,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <Route path="/recommend" element={<Protected roles={["CUSTOMER","MANAGER","KITCHEN","CASHIER"]}><RecommendationPage /></Protected>} />
         <Route path="/manager" element={<Protected roles={["MANAGER"]}><ManagerPage /></Protected>} />
         <Route path="/cashier" element={<Protected roles={["CASHIER","MANAGER"]}><CashierPage /></Protected>} />
-        <Route path="*" element={<Navigate to="/order" replace />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
   </React.StrictMode>,
