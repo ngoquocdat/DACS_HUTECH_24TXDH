@@ -159,6 +159,12 @@ Resources:
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
+              # Required for CloudFormation to expand AWS::Serverless-2016-10-31
+              # when the app stack uses a separate CloudFormation execution role.
+              - Sid: UatSamTransform
+                Effect: Allow
+                Action: cloudformation:CreateChangeSet
+                Resource: !Sub 'arn:aws:cloudformation:${AWS::Region}:aws:transform/Serverless-2016-10-31'
               - Sid: UatLambdaResource
                 Effect: Allow
                 Action:
