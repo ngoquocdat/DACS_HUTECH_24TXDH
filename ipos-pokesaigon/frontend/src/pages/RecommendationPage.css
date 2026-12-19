@@ -68,6 +68,32 @@
   accent-color: #19755c;
 }
 
+.recommendation-page .recommendation-ingredients {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recommendation-page .recommendation-ingredient {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: #536c60;
+  font-size: .875rem;
+  text-align: center;
+}
+
+.recommendation-page .recommendation-ingredient .ingredient-photo {
+  width: 76px;
+  max-width: 100%;
+  margin: 0;
+}
+
 @media (max-width: 600px) {
   .recommendation-page .field-pair {
     grid-template-columns: 1fr;

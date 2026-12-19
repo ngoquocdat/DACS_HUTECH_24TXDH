@@ -209,6 +209,7 @@ export default function OrderPage() {
 									key={b.id}
 									className={`option-card ${form.base === b.id ? "selected" : ""}`}
 									onClick={() => setForm((f) => ({ ...f, base: b.id }))}>
+									<span aria-hidden="true" className={`ingredient-photo ${b.id}`} />
 									<span className='name'>{b.name}</span>
 									<span className={`price ${b.price === 0 ? "free" : ""}`}>
 										{b.price === 0 ? "Miễn phí" : `+${formatPrice(b.price)}`}
@@ -252,6 +253,7 @@ export default function OrderPage() {
 									key={t.id}
 									className={`option-card ${form.toppings.includes(t.id) ? "selected" : ""}`}
 									onClick={() => toggleTopping(t.id)}>
+									<span aria-hidden="true" className={`ingredient-photo ${t.id}`} />
 									<span className='name'>{t.name}</span>
 									<span className='price'>+{formatPrice(t.price)}</span>
 								</button>
@@ -277,6 +279,7 @@ export default function OrderPage() {
 									key={s.id}
 									className={`option-card ${form.sauce === s.id ? "selected" : ""}`}
 									onClick={() => setForm((f) => ({ ...f, sauce: s.id }))}>
+									<span aria-hidden="true" className={`ingredient-photo ${s.id}`} />
 									<span className='name'>{s.name}</span>
 									<span className='price free'>Miễn phí</span>
 								</button>

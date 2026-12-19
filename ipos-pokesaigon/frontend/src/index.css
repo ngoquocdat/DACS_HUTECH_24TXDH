@@ -184,8 +184,19 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary)
 }
 .menu-heading h1 { max-width: 13ch; font: 650 clamp(2rem,3.5vw,3.25rem)/1.05 Georgia,serif; letter-spacing: -.045em; }
 .menu-heading .subtitle { width: 50%; max-width: 33ch; margin-bottom: 0; color: #344c34; }
-.ingredient-photo { background: url('/images/poke-ingredients.png') 0 0 / 200% 200%; aspect-ratio: 1; max-height: 145px; margin: 0 auto 10px; border-radius: 10px; }
+.ingredient-photo { display: block; width: 100%; max-width: 145px; aspect-ratio: 1; margin: 0 auto 10px; border-radius: 10px; background: url('/images/poke-ingredients.png') 0 0 / 200% 200% no-repeat; }
 .ingredient-photo.tuna { background-position: 100% 0; }
+.ingredient-photo.avocado { background-position: 0 100%; }
+.ingredient-photo.corn { background-position: 100% 100%; }
+.ingredient-photo.white_rice { background: url('/images/white-rice.jpg') center / cover no-repeat; }
+.ingredient-photo.brown_rice { background: url('/images/brown-rice.jpg') center / cover no-repeat; }
+.ingredient-photo.quinoa { background: url('/images/quinoa.jpg') center / cover no-repeat; }
+.ingredient-photo.half_rice_salad { background: url('/images/rice-salad.jpg') center / cover no-repeat; }
+.ingredient-photo.spicy_mayo { background: url('/images/spicy-mayo.jpg') center / cover no-repeat; }
+.ingredient-photo.soy_sauce { background: url('/images/soy-sauce.jpg') center / cover no-repeat; }
+.ingredient-photo.sesame { background: url('/images/sesame-sauce.jpg') center / cover no-repeat; }
+.ingredient-photo.seaweed { background: url('/images/seaweed.jpg') center / cover no-repeat; }
+.ingredient-photo.edamame { background: url('/images/edamame.jpg') center / cover no-repeat; }
 .option-grid:has(.ingredient-photo) { grid-template-columns: repeat(2, minmax(0,1fr)); }
 @media(max-width:600px) {
   .order-heading, .menu-heading { background-position: 58% center; }

@@ -25,6 +25,33 @@ function candidateDescription(candidate: MenuCandidate): string {
   ].join(" · ");
 }
 
+function candidateIngredients(candidate: MenuCandidate) {
+  const { selection } = candidate;
+  return [
+    { group: "base", id: selection.base, name: menuName(POKE_MENU.bases, selection.base) },
+    { group: "protein", id: selection.protein, name: menuName(POKE_MENU.proteins, selection.protein) },
+    ...selection.toppings.map(id => ({
+      group: "topping",
+      id,
+      name: menuName(POKE_MENU.toppings, id),
+    })),
+    { group: "sauce", id: selection.sauce, name: menuName(POKE_MENU.sauces, selection.sauce) },
+  ];
+}
+
+function IngredientGallery({ candidate }: { candidate: MenuCandidate }) {
+  return (
+    <ul className="recommendation-ingredients" aria-label="Nguyên liệu gợi ý cho poke">
+      {candidateIngredients(candidate).map(ingredient => (
+        <li className="recommendation-ingredient" key={`${ingredient.group}-${ingredient.id}`}>
+          <span aria-hidden="true" className={`ingredient-photo ${ingredient.id}`} />
+          <span>{ingredient.name}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function RecommendationPage() {
   const [budget, setBudget] = useState(160000);
   const [protein, setProtein] = useState("");
@@ -98,7 +125,10 @@ export default function RecommendationPage() {
             : "AI chưa trả lời; món bên dưới là phương án dự phòng theo quy tắc, không phải gợi ý do AI chọn."}
       </p>
       <p style={{marginTop:12}}>{aiResult.explanation}</p>
-      {aiResult.choice && <p style={{marginTop:12}}><strong>{candidateDescription(aiResult.choice)} — {formatPrice(aiResult.choice.totalAmountVnd)}</strong></p>}
+      {aiResult.choice && <>
+        <p style={{marginTop:12}}><strong>{candidateDescription(aiResult.choice)} — {formatPrice(aiResult.choice.totalAmountVnd)}</strong></p>
+        <IngredientGallery candidate={aiResult.choice} />
+      </>}
       {aiResult.usage && <p className="text-sm text-muted">Tokens: {aiResult.usage.inputTokens} vào / {aiResult.usage.outputTokens} ra · {aiResult.usage.latencyMs}ms</p>}
     </article>}
     {results && (results.length===0 ? <p>Không có lựa chọn phù hợp ngân sách. Hãy tăng ngân sách.</p> :
@@ -106,6 +136,7 @@ export default function RecommendationPage() {
         <h2>Kết quả lọc theo tùy chọn</h2>
         {results.map((r,i)=><article className="card" key={i}>
         <h2>{candidateDescription(r)}</h2>
+        <IngredientGallery candidate={r} />
         <p>{r.reason}</p><p style={{marginTop:12}}><strong>{formatPrice(r.totalAmountVnd)}</strong></p>
       </article>)}</section>)}
   </main></>;
