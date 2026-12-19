@@ -146,6 +146,11 @@ Resources:
                 Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/pokesaigon-api-uat:*'
   CloudFormationExecutionRole:
     Type: AWS::IAM::Role
+    Metadata:
+      cfn-lint:
+        config:
+          # CloudFormation stage creation enforces this action despite IAM's incomplete action catalog.
+          ignore_checks: [W3037]
     Properties:
       RoleName: thesis-pokesaigon-uat-cfn-execution
       AssumeRolePolicyDocument:
@@ -228,7 +233,7 @@ Resources:
                 Resource: '*'
               - Sid: UatHttpApiTags
                 Effect: Allow
-                Action: [apigateway:TagResource, apigateway:UntagResource]
+                Action: apigateway:TagResource
                 Resource: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/*'
               - Sid: PassOnlyUatLambdaRuntime
                 Effect: Allow
