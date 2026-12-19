@@ -58,8 +58,12 @@ Resources:
       AllowedOAuthScopes: [openid, email, profile]
       AllowedOAuthFlowsUserPoolClient: true
       SupportedIdentityProviders: [COGNITO]
-      CallbackURLs: [!Sub '${CorsOrigin}/auth/callback']
-      LogoutURLs: [!Ref CorsOrigin]
+      CallbackURLs:
+        - !Sub '${CorsOrigin}/auth/callback'
+        - !If [IsProduction, !Ref 'AWS::NoValue', 'http://localhost:5173/auth/callback']
+      LogoutURLs:
+        - !Ref CorsOrigin
+        - !If [IsProduction, !Ref 'AWS::NoValue', 'http://localhost:5173']
       ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
       AccessTokenValidity: 60
       TokenValidityUnits:
@@ -111,6 +115,14 @@ Resources:
       Description: JWT-protected orders API - UAT or Production
       Role: !Ref RuntimeRoleArn
       Events:
+        CorsPreflight:
+          Type: HttpApi
+          Properties:
+            Path: /{proxy+}
+            Method: OPTIONS
+            ApiId: !Ref OrdersApi
+            Auth:
+              Authorizer: NONE
         ApiProxy:
           Type: HttpApi
           Properties:
@@ -165,7 +177,9 @@ Resources:
               issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPool}"
               audience: [!Ref CognitoAppClient]
       CorsConfiguration:
-        AllowOrigins: [!Ref CorsOrigin]
+        AllowOrigins:
+          - !Ref CorsOrigin
+          - !If [IsProduction, !Ref 'AWS::NoValue', 'http://localhost:5173']
         AllowMethods: [GET, POST, PATCH, OPTIONS]
         AllowHeaders: [Content-Type, Authorization]
         MaxAge: 300
